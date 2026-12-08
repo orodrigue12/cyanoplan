@@ -1,0 +1,28 @@
+@startuml traiter-commande
+' Réf. : UC-002, processus 02-regles-metier/processus/traitement-commande.bpmn
+title UC-002 — Traiter une commande (activité)
+
+|Commerçant|
+start
+:Ouvrir la commande reçue;
+if (Produits disponibles ?) then (oui)
+  :Accepter la commande;
+  note right: RG-003
+  |Système|
+  :Notifier le client (EVT-002);
+  |Commerçant|
+  :Préparer la commande;
+  :Marquer prête;
+  note right: RG-005
+  |Système|
+  :Notifier « à retirer » (EVT-003);
+else (non)
+  |Commerçant|
+  :Saisir le motif;
+  :Refuser la commande;
+  note right: RG-004
+  |Système|
+  :Notifier le client avec le motif (EVT-004);
+endif
+stop
+@enduml

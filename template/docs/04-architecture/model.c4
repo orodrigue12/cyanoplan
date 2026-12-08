@@ -1,0 +1,94 @@
+// Architecture C4 — {{PROJECT_NAME}}
+// Langage : LikeC4 (https://likec4.dev) — aperçu : extension VS Code ou `npx likec4 start`
+// Réf. : 01-domaine/context-map.cml, ADR-xxxx
+
+specification {
+  element actor {
+    style {
+      shape person
+    }
+  }
+  element system
+  element container
+  element component
+  element database {
+    style {
+      shape storage
+    }
+  }
+  element queue {
+    style {
+      shape queue
+    }
+  }
+}
+
+model {
+  client = actor 'Client' {
+    description 'PER-02 — commande et suit ses commandes'
+  }
+  commercant = actor 'Commerçant' {
+    description 'PER-01 — traite les commandes de sa boutique'
+  }
+
+  boutique = system '{{PROJECT_NAME}}' {
+    description 'Prise et suivi de commandes pour petits commerces'
+
+    mobile = container 'App mobile' {
+      technology 'à définir (ADR-0002)'
+      description 'Interface client et commerçant'
+    }
+
+    api = container 'API' {
+      technology 'à définir (ADR-0002)'
+      description 'Expose les cas d utilisation UC-001 à UC-004'
+
+      commandes = component 'Module Commande' {
+        description 'Agrégat Commande, règles RG-001 à RG-006'
+      }
+      catalogue = component 'Module Catalogue'
+      notifications = component 'Module Notification'
+    }
+
+    db = database 'Base de données' {
+      technology 'à définir (ADR-0003)'
+    }
+
+    bus = queue 'Bus d événements' {
+      description 'EVT-001 à EVT-005'
+    }
+  }
+
+  sms = system 'Passerelle SMS / WhatsApp' {
+    description 'Système externe de notification'
+  }
+
+  client -> mobile 'commande, suit'
+  commercant -> mobile 'traite les commandes'
+  mobile -> api 'appelle' {
+    technology 'HTTPS / JSON (06-api/openapi.yaml)'
+  }
+  api.commandes -> api.catalogue 'vérifie prix et disponibilité'
+  api.commandes -> db 'lit et écrit'
+  api.commandes -> bus 'publie les événements'
+  bus -> api.notifications 'déclenche'
+  api.notifications -> sms 'envoie'
+}
+
+views {
+  view index {
+    title 'Contexte système (C4 niveau 1)'
+    include client, commercant, boutique, sms
+  }
+
+  view conteneurs of boutique {
+    title 'Conteneurs (C4 niveau 2)'
+    include *
+    include client, commercant, sms
+  }
+
+  view composants of api {
+    title 'Composants de l API (C4 niveau 3)'
+    include *
+  }
+}

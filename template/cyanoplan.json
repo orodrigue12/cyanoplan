@@ -1,0 +1,17 @@
+{
+  "project": "{{PROJECT_NAME}}",
+  "cyanoplanVersion": "0.1.0",
+  "createdAt": "{{DATE}}",
+  "language": "fr",
+  "layers": {
+    "00-vision": "draft",
+    "01-domaine": "draft",
+    "02-regles-metier": "draft",
+    "03-uml": "draft",
+    "04-architecture": "draft",
+    "05-donnees": "draft",
+    "06-api": "draft",
+    "07-ux-ui": "draft"
+  },
+  "statusValues": ["draft", "review", "validated"]
+}

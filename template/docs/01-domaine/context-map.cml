@@ -1,0 +1,78 @@
+/*
+ * Carte des contextes et modèle de domaine — {{PROJECT_NAME}}
+ * Langage : Context Mapper DSL (https://contextmapper.org)
+ * Réf. : glossaire.md, EVT-xxx (evenements.md), RG-xxx (02-regles-metier)
+ */
+
+ContextMap BoutiqueContextMap {
+  type = SYSTEM_LANDSCAPE
+  state = TO_BE
+
+  contains CommandeContext
+  contains CatalogueContext
+  contains NotificationContext
+
+  CatalogueContext [U,OHS,PL] -> [D,ACL] CommandeContext
+  CommandeContext [U,OHS,PL] -> [D] NotificationContext
+}
+
+BoundedContext CatalogueContext implements CatalogueDomain {
+  type = FEATURE
+  domainVisionStatement = "Gère les produits proposés par chaque boutique, leurs prix et leur disponibilité."
+}
+
+BoundedContext CommandeContext implements CommandeDomain {
+  type = FEATURE
+  domainVisionStatement = "Gère le cycle de vie des commandes, de la soumission au retrait."
+
+  Aggregate Commande {
+    Entity Order {
+      aggregateRoot
+      - OrderId id
+      String reference
+      - OrderStatus status
+      - List<OrderLine> lines
+      - Money total
+      DateTime submittedAt
+
+      def void accept();   // RG-003
+      def void reject(String reason); // RG-004
+      def void markReady(); // RG-005
+    }
+
+    ValueObject OrderId {
+      String value
+    }
+
+    Entity OrderLine {
+      String productId
+      int quantity   // RG-001 : quantity >= 1
+      - Money unitPrice
+    }
+
+    ValueObject Money {
+      long amount
+      String currency
+    }
+
+    enum OrderStatus {
+      aggregateLifecycle
+      SUBMITTED, ACCEPTED, REJECTED, READY, PICKED_UP, CANCELLED
+    }
+
+    DomainEvent OrderSubmitted { - OrderId orderId }   // EVT-001
+    DomainEvent OrderAccepted { - OrderId orderId }    // EVT-002
+    DomainEvent OrderReady { - OrderId orderId }       // EVT-003
+  }
+}
+
+BoundedContext NotificationContext implements NotificationDomain {
+  type = FEATURE
+  domainVisionStatement = "Informe les clients et commerçants des changements de statut."
+}
+
+Domain Boutique {
+  Subdomain CommandeDomain { type = CORE_DOMAIN }
+  Subdomain CatalogueDomain { type = SUPPORTING_DOMAIN }
+  Subdomain NotificationDomain { type = GENERIC_SUBDOMAIN }
+}

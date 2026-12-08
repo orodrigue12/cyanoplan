@@ -1,0 +1,32 @@
+{
+  "name": "cyanoplan",
+  "version": "0.1.0",
+  "description": "The Software Design Blueprint Framework — design your whole application (vision, domain, business rules, UML, architecture, data, API, UX/UI) as code before implementation, for Claude Code, Cursor and VS Code.",
+  "bin": {
+    "cyanoplan": "bin/cyanoplan.js"
+  },
+  "files": [
+    "bin",
+    "template",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "software-design",
+    "blueprint",
+    "uml",
+    "plantuml",
+    "c4-model",
+    "ddd",
+    "business-rules",
+    "gherkin",
+    "spec-driven-development",
+    "claude-code",
+    "cursor",
+    "vscode"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

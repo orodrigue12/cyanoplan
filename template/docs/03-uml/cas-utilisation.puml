@@ -1,0 +1,30 @@
+@startuml cas-utilisation
+' Réf. : PER-01, PER-02, EXI-001..003
+title Cas d'utilisation — {{PROJECT_NAME}}
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Client\n(PER-02)" as Client
+actor "Commerçant\n(PER-01)" as Commercant
+actor "Horloge système" as Horloge <<système>>
+
+rectangle "{{PROJECT_NAME}}" {
+  usecase "UC-001\nPasser une commande" as UC1
+  usecase "UC-002\nTraiter une commande" as UC2
+  usecase "UC-003\nSuivre une commande" as UC3
+  usecase "UC-004\nExpirer les commandes\nnon traitées" as UC4
+  usecase "Consulter le catalogue" as UCcat
+}
+
+Client --> UC1
+Client --> UC3
+Commercant --> UC2
+Horloge --> UC4
+UC1 ..> UCcat : <<include>>
+
+note right of UC2
+  Accepter (RG-003)
+  Refuser avec motif (RG-004)
+  Marquer prête (RG-005)
+end note
+@enduml

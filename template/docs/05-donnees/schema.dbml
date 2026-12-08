@@ -1,0 +1,61 @@
+// Modèle de données — {{PROJECT_NAME}}
+// Langage : DBML (https://dbml.dbdiagram.io) — doit refléter 03-uml/classes.puml
+// Réf. : ENT-001, ENT-002, ENT-003, RG-001
+
+Project {{PROJECT_SLUG}} {
+  database_type: 'PostgreSQL'
+  Note: 'Modèle logique. Le choix du SGBD est tracé dans ADR-0003.'
+}
+
+Enum order_status {
+  SUBMITTED
+  ACCEPTED
+  REJECTED
+  READY
+  PICKED_UP
+  CANCELLED
+}
+
+Table shops {
+  id uuid [pk]
+  name varchar(120) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'ENT-002 Boutique'
+}
+
+Table products {
+  id uuid [pk]
+  shop_id uuid [not null, ref: > shops.id]
+  name varchar(160) [not null]
+  price_amount bigint [not null, note: 'en unités monétaires entières (FCFA)']
+  price_currency char(3) [not null, default: 'XOF']
+  available boolean [not null, default: true]
+  Note: 'ENT-003 Produit'
+}
+
+Table orders {
+  id uuid [pk]
+  reference varchar(20) [not null, unique]
+  shop_id uuid [not null, ref: > shops.id]
+  customer_id uuid [not null]
+  status order_status [not null, default: 'SUBMITTED']
+  total_amount bigint [not null, note: 'RG-002 : calculé à la soumission']
+  service_fee_amount bigint [not null, default: 0, note: 'RG-007']
+  reject_reason text [note: 'obligatoire si status = REJECTED (RG-004)']
+  submitted_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  Indexes {
+    (shop_id, status)
+    submitted_at
+  }
+  Note: 'ENT-001 Commande (racine d agrégat)'
+}
+
+Table order_lines {
+  id uuid [pk]
+  order_id uuid [not null, ref: > orders.id]
+  product_id uuid [not null, ref: > products.id]
+  quantity int [not null, note: 'RG-001 : CHECK (quantity BETWEEN 1 AND 99)']
+  unit_price_amount bigint [not null, note: 'prix figé au moment de la commande']
+}

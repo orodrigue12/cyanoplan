@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "jebbs.plantuml",
+    "bierner.markdown-mermaid",
+    "likec4.likec4-vscode",
+    "contextmapper.context-mapper-vscode-extension",
+    "CucumberOpen.cucumber-official",
+    "kie-group.vscode-extension-kie-editors",
+    "hediet.vscode-drawio",
+    "pomdtr.excalidraw-editor",
+    "matt-meyers.vscode-dbml",
+    "42Crunch.vscode-openapi",
+    "redhat.vscode-yaml"
+  ]
+}

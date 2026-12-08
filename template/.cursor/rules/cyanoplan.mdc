@@ -1,0 +1,14 @@
+---
+description: Framework Cyanoplan — la conception complète précède l'implémentation
+alwaysApply: true
+---
+
+Lis et applique intégralement les instructions de @AGENTS.md.
+
+Rappels essentiels :
+- Aucun code de production sans conception validée dans `docs/`.
+- Toute règle métier implémentée doit exister dans `docs/02-regles-metier/` avec un identifiant `RG-xxx`.
+- Le vocabulaire du code suit `docs/00-vision/glossaire.md`.
+- Diagrammes uniquement en texte (PlantUML, Mermaid, LikeC4, DBML).
+- Mettre à jour `docs/99-tracabilite/matrice.md` après chaque changement de conception.
+- Les invites détaillées de chaque étape sont dans `.claude/commands/cyano-*.md` : tu peux les suivre telles quelles.

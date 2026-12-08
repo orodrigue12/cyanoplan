@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RG-007 — Frais de service. Éditable avec l'extension VS Code « BPMN/DMN Editor » (KIE) ou demo.bpmn.io/dmn -->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             id="frais_service_def" name="Frais de service"
+             namespace="https://cyanoplan.dev/dmn">
+  <decision id="RG_007_frais_service" name="RG-007 Frais de service">
+    <decisionTable id="table_frais" hitPolicy="UNIQUE">
+      <input id="in_total" label="Total commande (FCFA)">
+        <inputExpression id="expr_total" typeRef="number"><text>total</text></inputExpression>
+      </input>
+      <input id="in_fidelite" label="Statut fidélité">
+        <inputExpression id="expr_fidelite" typeRef="string"><text>fidelite</text></inputExpression>
+      </input>
+      <output id="out_frais" label="Frais (FCFA)" name="frais" typeRef="number" />
+      <rule id="r1">
+        <inputEntry><text>&lt; 5000</text></inputEntry>
+        <inputEntry><text>"STANDARD"</text></inputEntry>
+        <outputEntry><text>250</text></outputEntry>
+      </rule>
+      <rule id="r2">
+        <inputEntry><text>&gt;= 5000</text></inputEntry>
+        <inputEntry><text>"STANDARD"</text></inputEntry>
+        <outputEntry><text>100</text></outputEntry>
+      </rule>
+      <rule id="r3">
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>"FIDELE"</text></inputEntry>
+        <outputEntry><text>0</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

@@ -1,0 +1,15 @@
+@startuml etats-commande
+' Cycle de vie de ENT-001 Commande
+' Réf. : RG-003, RG-004, RG-005, RG-006
+title Machine à états — Commande
+
+[*] --> SUBMITTED : soumettre / EVT-001
+SUBMITTED --> ACCEPTED : accepter [RG-003] / EVT-002
+SUBMITTED --> REJECTED : refuser(motif) [motif non vide, RG-004] / EVT-004
+SUBMITTED --> CANCELLED : après 2 h [RG-006] / EVT-005
+ACCEPTED --> READY : marquer prête [RG-005] / EVT-003
+READY --> PICKED_UP : confirmer le retrait
+REJECTED --> [*]
+CANCELLED --> [*]
+PICKED_UP --> [*]
+@enduml

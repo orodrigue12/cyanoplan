@@ -1,0 +1,135 @@
+openapi: 3.1.0
+info:
+  title: "{{PROJECT_NAME}} — API Commandes"
+  version: 0.1.0
+  description: |
+    Contrat de l'API. Source de vérité pour l'implémentation et les tests de contrat.
+    Réf. : UC-001, UC-002, UC-003 · Schémas : 05-donnees/schemas/
+servers:
+  - url: https://api.example.com/v1
+tags:
+  - name: commandes
+paths:
+  /orders:
+    post:
+      tags: [commandes]
+      operationId: submitOrder
+      summary: Soumettre une commande (UC-001)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitOrderRequest"
+      responses:
+        "201":
+          description: Commande créée au statut SUBMITTED (EVT-001)
+          content:
+            application/json:
+              schema:
+                $ref: "../05-donnees/schemas/order.schema.json"
+        "422":
+          $ref: "#/components/responses/BusinessRuleViolation"
+  /orders/{orderId}:
+    get:
+      tags: [commandes]
+      operationId: getOrder
+      summary: Suivre une commande (UC-003)
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: La commande
+          content:
+            application/json:
+              schema:
+                $ref: "../05-donnees/schemas/order.schema.json"
+        "404":
+          description: Commande introuvable
+  /orders/{orderId}/accept:
+    post:
+      tags: [commandes]
+      operationId: acceptOrder
+      summary: Accepter une commande (UC-002, RG-003)
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Commande acceptée (EVT-002)
+        "409":
+          description: Transition interdite depuis le statut actuel (RG-003)
+  /orders/{orderId}/reject:
+    post:
+      tags: [commandes]
+      operationId: rejectOrder
+      summary: Refuser une commande (UC-002, RG-004)
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+      responses:
+        "200":
+          description: Commande refusée (EVT-004)
+        "422":
+          $ref: "#/components/responses/BusinessRuleViolation"
+components:
+  parameters:
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    SubmitOrderRequest:
+      type: object
+      required: [shopId, lines]
+      properties:
+        shopId:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [productId, quantity]
+            properties:
+              productId:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 99
+                description: RG-001
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [QUANTITE_INVALIDE, MOTIF_OBLIGATOIRE]
+        rule:
+          type: string
+          description: Identifiant de la règle violée
+          examples: [RG-001]
+        message:
+          type: string
+  responses:
+    BusinessRuleViolation:
+      description: Une règle de gestion est violée
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

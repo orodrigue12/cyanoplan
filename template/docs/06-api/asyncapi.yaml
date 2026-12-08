@@ -1,0 +1,73 @@
+asyncapi: 3.0.0
+info:
+  title: "{{PROJECT_NAME}} — Événements métier"
+  version: 0.1.0
+  description: Contrat des événements publiés sur le bus. Réf. : 01-domaine/evenements.md
+channels:
+  orders:
+    address: orders.events
+    messages:
+      OrderSubmitted:
+        $ref: "#/components/messages/OrderSubmitted"
+      OrderAccepted:
+        $ref: "#/components/messages/OrderAccepted"
+      OrderReady:
+        $ref: "#/components/messages/OrderReady"
+      OrderRejected:
+        $ref: "#/components/messages/OrderRejected"
+      OrderExpired:
+        $ref: "#/components/messages/OrderExpired"
+operations:
+  publishOrderEvents:
+    action: send
+    channel:
+      $ref: "#/channels/orders"
+components:
+  messages:
+    OrderSubmitted:
+      name: OrderSubmitted
+      title: EVT-001 Commande soumise
+      payload:
+        $ref: "#/components/schemas/OrderEvent"
+    OrderAccepted:
+      name: OrderAccepted
+      title: EVT-002 Commande acceptée
+      payload:
+        $ref: "#/components/schemas/OrderEvent"
+    OrderReady:
+      name: OrderReady
+      title: EVT-003 Commande prête
+      payload:
+        $ref: "#/components/schemas/OrderEvent"
+    OrderRejected:
+      name: OrderRejected
+      title: EVT-004 Commande refusée
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/OrderEvent"
+          - type: object
+            required: [reason]
+            properties:
+              reason:
+                type: string
+                minLength: 1
+                description: RG-004
+    OrderExpired:
+      name: OrderExpired
+      title: EVT-005 Commande expirée
+      payload:
+        $ref: "#/components/schemas/OrderEvent"
+  schemas:
+    OrderEvent:
+      type: object
+      required: [eventId, orderId, occurredAt]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
