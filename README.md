@@ -64,6 +64,9 @@ cyanoplan add rg "Titre"           # ajoute RG-008 (identifiant libre suivant) d
 cyanoplan add uc "Titre" --dry-run # montre ce qui serait ajouté, sans écrire
 cyanoplan status                   # avancement par couche et couverture
 cyanoplan validate 02              # passe 02-regles-metier à « validated » si elle est prête
+cyanoplan export                   # site statique de la conception dans site/
+cyanoplan export --pdf             # en plus, la conception complète en PDF
+cyanoplan serve                    # aperçu sur http://127.0.0.1:4000, rechargé à chaque modification
 ```
 
 ### Ajouter un élément
@@ -93,6 +96,21 @@ Seuls l'identifiant et le titre sont remplis ; le reste vaut `—` ou `à compl�
 - `--to review` ou `--to draft` change le statut sans condition.
 
 Seule la valeur de la couche change dans `cyanoplan.json` : le reste du fichier est conservé tel quel.
+
+### Le site de la conception
+
+`cyanoplan export` produit dans `site/` (ou `--output dossier`) un site statique qui s'ouvre hors ligne, même par un double-clic sur `index.html` :
+
+- l'accueil montre l'avancement de chaque couche et la couverture ;
+- chaque fichier de `docs/` a sa page : Markdown rendu, scénarios Gherkin colorés, tables de décision DMN, étapes BPMN, opérations OpenAPI, canaux AsyncAPI, nuancier des design tokens ;
+- chaque identifiant est un lien vers la page de son élément, qui montre où il est défini, ce qu'il relie, ce qui le cite et son voisinage en diagramme ;
+- la recherche (touche `/`) trouve un élément par identifiant ou par titre.
+
+Les diagrammes Mermaid sont dessinés sans réseau : Mermaid est intégré au binaire. Les diagrammes PlantUML sont dessinés si `plantuml` est installé (`plantuml` dans le PATH, `CYANOPLAN_PLANTUML` ou `PLANTUML_JAR` avec Java) ; sinon leur source est affichée. Pour utiliser un serveur PlantUML, choisis-le explicitement : `--plantuml-server https://www.plantuml.com/plantuml` (le texte des diagrammes lui est alors envoyé).
+
+`cyanoplan export --pdf` écrit aussi `site/conception.html`, toute la conception sur une page imprimable, et la convertit en `site/conception.pdf` avec Chrome, Chromium ou Edge s'il est installé (`CYANOPLAN_BROWSER=/chemin/du/navigateur` pour en choisir un). Sans navigateur, ouvre `conception.html` et imprime-la en PDF.
+
+`cyanoplan serve` sert le même site sur `http://127.0.0.1:4000` (`--port`, `--open`) et recharge la page à chaque modification de `docs/`. Ajoute `site/` à ton `.gitignore` si tu ne veux pas versionner le site.
 
 ### Ce que vérifie `check`
 
@@ -225,8 +243,8 @@ Les fichiers générés contiennent un **exemple fil rouge** (gestion de command
 - [x] CLI `init` et `check`
 - [x] CLI réécrite en Rust, testée sur Linux, macOS et Windows (v0.2.0)
 - [x] Moteur de traçabilité : `check` sur un graphe, sorties JSON et SARIF, `cyanoplan graph`, `cyanoplan trace` (v0.3.0)
-- [ ] `cyanoplan export` : site statique de la conception (diagrammes rendus)
 - [x] Profils de projet (web, mobile, API, SaaS, entreprise), `init` interactif, `add`, `status`, `validate` (v0.4.0)
+- [x] `cyanoplan export` (site statique hors ligne, PDF) et `cyanoplan serve` (v0.5.0)
 - [ ] Serveur MCP Cyanoplan, `cyanoplan guard`, GitHub Action
 - [ ] Extension VS Code / Cursor
 - [ ] Site de documentation et version 1.0

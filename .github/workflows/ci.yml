@@ -47,3 +47,5 @@ jobs:
           ./target/release/cyanoplan init "$RUNNER_TEMP/demo" --name "Démo"
           ./target/release/cyanoplan check "$RUNNER_TEMP/demo"
           ./target/release/cyanoplan trace "$RUNNER_TEMP/demo" --check
+          ./target/release/cyanoplan export "$RUNNER_TEMP/demo" --output "$RUNNER_TEMP/site"
+          test -f "$RUNNER_TEMP/site/index.html"

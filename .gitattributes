@@ -1,3 +1,5 @@
 # Same bytes on every platform: the template is embedded in the binary and
 # the golden outputs are compared byte for byte.
 * text=auto eol=lf
+
+assets/vendor/** linguist-vendored -diff

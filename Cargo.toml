@@ -1,6 +1,6 @@
 [package]
 name = "cyanoplan"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.86"
 description = "The Software Design Blueprint Framework: design your whole application (vision, domain, business rules, UML, architecture, data, API, UX/UI) as text before implementation, for AI coding agents."
@@ -9,7 +9,7 @@ repository = "https://github.com/orodrigue12/cyanoplan"
 readme = "README.md"
 keywords = ["software-design", "uml", "ddd", "traceability", "blueprint"]
 categories = ["command-line-utilities", "development-tools"]
-include = ["/src/**", "/template/**", "/profiles/**", "/Cargo.toml", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+include = ["/src/**", "/template/**", "/profiles/**", "/assets/**", "/Cargo.toml", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
 [lib]
 name = "cyanoplan"
@@ -25,6 +25,7 @@ anstyle = "1"
 clap = "4.5"
 dialoguer = { version = "0.12", default-features = false }
 include_dir = "0.7"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 quick-xml = "0.42"
 regex = "1"
 serde_json = { version = "1", features = ["preserve_order"] }

@@ -15,3 +15,5 @@ Chaque dépendance du binaire est justifiée ici.
 | [ADR-0008](0008-distribution.md) | Distribution : binaires, crates.io et paquet npm | accepté |
 | [ADR-0009](0009-xml.md) | Lecture DMN et BPMN avec `quick-xml` | accepté |
 | [ADR-0010](0010-questions-interactives.md) | Questions interactives de `init` avec `dialoguer` | accepté |
+| [ADR-0011](0011-markdown.md) | Rendu HTML du Markdown avec `pulldown-cmark` | accepté |
+| [ADR-0012](0012-mermaid-embarque.md) | Mermaid embarqué dans le binaire | accepté |

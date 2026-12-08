@@ -383,3 +383,215 @@ fn status_and_validate_follow_the_design_order() {
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("accepté"), "{out}");
 }
+
+/// Every relative link (`href`, `src`) of every page of an exported site
+/// leads to a file of the site, and every `#anchor` to an `id` of that page.
+fn assert_no_broken_link(site: &Path) {
+    let attr = regex::Regex::new(r#"(?:href|src)="([^"]*)""#).unwrap();
+    let mut pages = Vec::new();
+    let mut stack = vec![site.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for e in fs::read_dir(dir).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "html") {
+                pages.push(p);
+            }
+        }
+    }
+    assert!(pages.len() > 20, "only {} pages", pages.len());
+    let mut broken = Vec::new();
+    for page in &pages {
+        let text = fs::read_to_string(page).unwrap();
+        for c in attr.captures_iter(&text) {
+            let link = c[1].replace("&amp;", "&");
+            if link.is_empty() || link.contains("://") || link.starts_with("data:") || link.starts_with("mailto:") {
+                continue;
+            }
+            let (path, anchor) = match link.split_once('#') {
+                Some((p, a)) => (p, Some(a)),
+                None => (link.as_str(), None),
+            };
+            let target = if path.is_empty() {
+                page.clone()
+            } else {
+                page.parent().unwrap().join(path)
+            };
+            if !target.is_file() {
+                broken.push(format!("{} → {link}", page.display()));
+                continue;
+            }
+            if let Some(a) = anchor.filter(|a| !a.is_empty()) {
+                let t = fs::read_to_string(&target).unwrap_or_default();
+                if !t.contains(&format!("id=\"{a}\"")) {
+                    broken.push(format!("{} → {link} (ancre)", page.display()));
+                }
+            }
+        }
+    }
+    assert!(broken.is_empty(), "liens cassés :\n{}", broken.join("\n"));
+}
+
+#[test]
+fn export_writes_a_site_without_broken_links() {
+    for profile in ["web", "api"] {
+        let (_d, root) = temp();
+        let (_, code) = run(&["init", s(&root), "--name", "Épicerie", "--profile", profile]);
+        assert_eq!(code, 0);
+        let (out, code) = run(&["export", s(&root)]);
+        assert_eq!(code, 0, "{out}");
+        assert!(out.contains("Site généré"), "{out}");
+        let site = root.join("site");
+        for page in [
+            "index.html",
+            "elements.html",
+            "graphe.html",
+            "verifications.html",
+            "elements/RG-001.html",
+        ] {
+            assert!(site.join(page).is_file(), "{profile}: {page}");
+        }
+        assert_no_broken_link(&site);
+        // Offline: no page loads anything from the network.
+        let index = fs::read_to_string(site.join("index.html")).unwrap();
+        assert!(!index.contains("src=\"http"), "{index}");
+    }
+}
+
+#[test]
+fn export_without_design_fails() {
+    let (_d, root) = temp();
+    let (out, code) = run(&["export", s(&root)]);
+    assert_eq!(code, 1, "{out}");
+    assert!(!root.join("site").exists());
+}
+
+#[test]
+fn export_pdf_reports_a_browser_failure_and_keeps_the_printable_page() {
+    let (_d, root) = temp();
+    run(&["init", s(&root), "--name", "Épicerie", "--yes"]);
+    let missing = root.join("pas-de-navigateur");
+    let out = Command::new(BIN)
+        .args(["export", s(&root), "--pdf"])
+        .env("CYANOPLAN_BROWSER", &missing)
+        .output()
+        .unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(text.contains("Version imprimable"), "{text}");
+    let html = fs::read_to_string(root.join("site/conception.html")).unwrap();
+    assert!(html.contains("RG-001") && html.contains("Épicerie"));
+    assert!(!root.join("site/conception.pdf").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn export_pdf_uses_the_given_browser() {
+    use std::os::unix::fs::PermissionsExt;
+    let (_d, root) = temp();
+    run(&["init", s(&root), "--name", "Épicerie", "--yes"]);
+    // A stand-in browser: writes the file named by --print-to-pdf=.
+    let fake = root.join("faux-chrome");
+    fs::write(
+        &fake,
+        "#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in --print-to-pdf=*) printf '%%PDF-1.4' > \"${a#--print-to-pdf=}\";; esac; done\n",
+    )
+    .unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+    let pdf = root.join("conception-finale.pdf");
+    let out = Command::new(BIN)
+        .args(["export", s(&root), &format!("--pdf={}", pdf.display())])
+        .env("CYANOPLAN_BROWSER", &fake)
+        .output()
+        .unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(0), "{text}");
+    assert!(text.contains("PDF généré"), "{text}");
+    assert_eq!(fs::read(&pdf).unwrap(), b"%PDF-1.4");
+}
+
+/// GET on the preview server; returns (status line, body).
+fn http_get(addr: &str, path: &str) -> (String, String) {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(addr).unwrap();
+    write!(s, "GET {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n").unwrap();
+    let mut raw = Vec::new();
+    s.read_to_end(&mut raw).unwrap();
+    let raw = String::from_utf8_lossy(&raw).into_owned();
+    let (head, body) = raw.split_once("\r\n\r\n").unwrap_or((&raw, ""));
+    (head.lines().next().unwrap_or_default().to_string(), body.to_string())
+}
+
+#[test]
+fn serve_previews_and_rebuilds_on_change() {
+    use std::io::{BufRead, BufReader};
+    use std::time::{Duration, Instant};
+    let (_d, root) = temp();
+    run(&["init", s(&root), "--name", "Épicerie", "--yes"]);
+    let mut child = Command::new(BIN)
+        .args(["serve", s(&root), "--port", "0"])
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    struct Kill(std::process::Child);
+    impl Drop for Kill {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    let mut reader = BufReader::new(child.stdout.take().unwrap());
+    let mut first = String::new();
+    while !first.contains("http://") {
+        first.clear();
+        assert!(reader.read_line(&mut first).unwrap() > 0, "serve stopped");
+    }
+    let child = Kill(child);
+    let addr = first
+        .split("http://")
+        .nth(1)
+        .and_then(|r| r.split('/').next())
+        .unwrap_or_else(|| panic!("no address in {first:?}"))
+        .to_string();
+    assert!(addr.starts_with("127.0.0.1:"), "{addr}");
+
+    let (status, body) = http_get(&addr, "/");
+    assert!(status.contains("200"), "{status}");
+    assert!(body.contains("Épicerie") && body.contains("live.js"), "{body}");
+    let (status, _) = http_get(&addr, "/elements/RG-001.html");
+    assert!(status.contains("200"), "{status}");
+    let (status, _) = http_get(&addr, "/../Cargo.toml");
+    assert!(status.contains("404"), "{status}");
+
+    let log = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    {
+        let log = std::sync::Arc::clone(&log);
+        std::thread::spawn(move || {
+            for line in reader.lines().map_while(Result::ok) {
+                log.lock().unwrap().push_str(&line);
+                log.lock().unwrap().push('\n');
+            }
+        });
+    }
+    let (_, v1) = http_get(&addr, "/__cyanoplan/version");
+    edit(&root, "docs/02-regles-metier/regles.md", |t| {
+        t.replace("SUBMITTED", "SOUMISE")
+    });
+    let start = Instant::now();
+    loop {
+        let (_, v2) = http_get(&addr, "/__cyanoplan/version");
+        if v2 != v1 {
+            break;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "no rebuild: v1={v1} v2={v2}\n{}",
+            log.lock().unwrap()
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let (_, page) = http_get(&addr, "/docs/02-regles-metier/regles.html");
+    assert!(page.contains("SOUMISE"), "rebuilt page");
+    drop(child);
+}

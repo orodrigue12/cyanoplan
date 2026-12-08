@@ -60,6 +60,12 @@ pub fn scan(text: &str) -> Vec<String> {
     found.into_iter().map(|(_, id)| id).collect()
 }
 
+/// Positions of the identifiers written in the text (ranges are not
+/// expanded): `(start, end, id)`, in order.
+pub fn positions(text: &str) -> Vec<(usize, usize, &str)> {
+    ID.find_iter(text).map(|m| (m.start(), m.end(), m.as_str())).collect()
+}
+
 /// Identifiers in an XML `id` attribute, where `_` may replace `-`.
 pub fn scan_xml_id(value: &str) -> Vec<String> {
     XML_ID

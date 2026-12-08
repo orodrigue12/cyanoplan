@@ -11,6 +11,10 @@
         Régénère la matrice de traçabilité (--check : vérifie seulement qu'elle est à jour).
     cyanoplan graph [dossier] [--format mermaid|json] [--output fichier]
         Exporte le graphe de traçabilité en Mermaid ou en JSON.
+    cyanoplan export [dossier] [--output site] [--pdf[=fichier]] [--plantuml-server URL]
+        Génère le site statique de la conception (hors ligne) et, avec --pdf, un PDF.
+    cyanoplan serve [dossier] [--port 4000] [--open]
+        Prévisualise le site sur 127.0.0.1, rechargé à chaque modification.
     cyanoplan add <type> "Titre" [dossier] [--dry-run]
         Ajoute un élément (obj, per, exi, enf, rg, uc, ent, evt, ecr, adr) avec l'identifiant libre suivant.
     cyanoplan status [dossier] [--format text|json]

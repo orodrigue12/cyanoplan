@@ -2,8 +2,10 @@
 
 mod add;
 mod check;
+mod export;
 mod graph;
 mod init;
+mod serve;
 mod status;
 pub mod style;
 mod trace;
@@ -104,6 +106,38 @@ fn command() -> Command {
                 )
                 .arg(Arg::new("force").long("force").action(ArgAction::SetTrue)),
         )
+        .subcommand(
+            sub("export")
+                .arg(dir())
+                .arg(
+                    Arg::new("output")
+                        .long("output")
+                        .short('o')
+                        .value_parser(clap::value_parser!(PathBuf)),
+                )
+                .arg(
+                    Arg::new("pdf")
+                        .long("pdf")
+                        .value_name("FICHIER")
+                        .num_args(0..=1)
+                        .require_equals(true)
+                        .value_parser(clap::value_parser!(PathBuf)),
+                )
+                .arg(Arg::new("plantuml-server").long("plantuml-server").value_name("URL")),
+        )
+        .subcommand(
+            sub("serve")
+                .arg(dir())
+                .arg(
+                    Arg::new("port")
+                        .long("port")
+                        .short('p')
+                        .value_parser(clap::value_parser!(u16))
+                        .default_value("4000"),
+                )
+                .arg(Arg::new("open").long("open").action(ArgAction::SetTrue))
+                .arg(Arg::new("plantuml-server").long("plantuml-server").value_name("URL")),
+        )
         .subcommand(Command::new("help"))
         .subcommand(Command::new("version"))
 }
@@ -149,6 +183,8 @@ fn dispatch(matches: &ArgMatches, cat: &dyn Catalog, out: &mut dyn Write) -> u8 
         Some(("trace", m)) => trace::run(m, cat, out),
         Some(("graph", m)) => graph::run(m, cat, out),
         Some(("add", m)) => add::run(m, cat, out),
+        Some(("export", m)) => export::run(m, cat, out),
+        Some(("serve", m)) => serve::run(m, cat, out),
         Some(("status", m)) => status::run(m, cat, out),
         Some(("validate", m)) => validate::run(m, cat, out),
         Some(("version", _)) => 0,

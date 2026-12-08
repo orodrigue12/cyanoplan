@@ -1,0 +1,4 @@
+mermaid 12.4.1
+source: https://registry.npmjs.org/mermaid/-/mermaid-12.4.1.tgz
+integrity: sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg==
+file: package/dist/mermaid.min.js

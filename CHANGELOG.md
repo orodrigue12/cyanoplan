@@ -6,6 +6,30 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+## [0.5.0] — 2026-12-08
+
+### Ajouté
+
+- **`cyanoplan export`** : génère un site statique de la conception dans `site/` (ou `--output`), lisible hors ligne et depuis `file://`.
+  - Accueil avec l'avancement des couches et la couverture, une page par fichier de `docs/`, une page par élément, la liste des éléments, le graphe de traçabilité et la page des vérifications.
+  - Chaque identifiant est un lien vers la page de son élément ; un identifiant non défini est signalé. La page d'un élément montre où il est défini, ce qu'il relie, ce qui le cite et son voisinage en diagramme.
+  - Rendu par format : Markdown, Gherkin coloré, tables de décision DMN, étapes BPMN, opérations OpenAPI et canaux AsyncAPI, nuancier des design tokens, sources avec numéros de ligne.
+  - Diagrammes Mermaid dessinés hors ligne : Mermaid 12.4.1 est intégré au binaire (ADR-0012).
+  - PlantUML dessiné si `plantuml` est installé (`CYANOPLAN_PLANTUML`, `plantuml` dans le PATH ou `PLANTUML_JAR`), ou par un serveur que tu choisis avec `--plantuml-server URL`. Sinon, la source est affichée.
+  - Recherche dans tous les éléments (touche `/`), thème sombre automatique, mise en page pour mobile et pour l'impression.
+- **`export --pdf[=fichier]`** : écrit `conception.html`, la conception complète en une page imprimable, puis la convertit en PDF avec Chrome, Chromium ou Edge s'il est installé (`CYANOPLAN_BROWSER` pour en choisir un). Sans navigateur, la page imprimable reste disponible.
+- **`cyanoplan serve`** : prévisualise le site sur `127.0.0.1` (port 4000 par défaut, `--port`), reconstruit et recharge la page à chaque modification de `docs/` ou de `cyanoplan.json`. `--open` ouvre le navigateur.
+- ADR-0011 (`pulldown-cmark` pour le Markdown) et ADR-0012 (Mermaid embarqué).
+- La CI exporte le site du projet d'exemple.
+
+### Sécurité
+
+- Le HTML écrit dans les fichiers Markdown est affiché comme du texte dans le site, et les liens `javascript:` sont neutralisés : une conception ne peut pas exécuter de script chez son lecteur.
+
+### Modifié
+
+- Le binaire grossit d'environ 5,7 Mo à cause de Mermaid.
+
 ## [0.4.0] — 2026-12-08
 
 ### Ajouté

@@ -11,6 +11,7 @@ pub mod export;
 pub mod extract;
 pub mod i18n;
 pub mod model;
+pub mod site;
 pub mod status;
 pub mod templates;
 pub mod trace;

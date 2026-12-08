@@ -97,6 +97,10 @@ impl Catalog for French {
         Régénère la matrice de traçabilité (--check : vérifie seulement qu'elle est à jour).
     cyanoplan graph [dossier] [--format mermaid|json] [--output fichier]
         Exporte le graphe de traçabilité en Mermaid ou en JSON.
+    cyanoplan export [dossier] [--output site] [--pdf[=fichier]] [--plantuml-server URL]
+        Génère le site statique de la conception (hors ligne) et, avec --pdf, un PDF.
+    cyanoplan serve [dossier] [--port 4000] [--open]
+        Prévisualise le site sur 127.0.0.1, rechargé à chaque modification.
     cyanoplan add <type> \"Titre\" [dossier] [--dry-run]
         Ajoute un élément (obj, per, exi, enf, rg, uc, ent, evt, ecr, adr) avec l'identifiant libre suivant.
     cyanoplan status [dossier] [--format text|json]
@@ -315,6 +319,60 @@ impl Catalog for French {
         }
     }
 
+    fn element_type_label(&self, kind: crate::model::ElementType) -> &'static str {
+        use crate::model::ElementType as T;
+        match kind {
+            T::Objective => "Objectif métier",
+            T::Persona => "Persona",
+            T::Requirement => "Exigence fonctionnelle",
+            T::NonFunctional => "Exigence non fonctionnelle",
+            T::Rule => "Règle de gestion",
+            T::UseCase => "Cas d'utilisation",
+            T::Entity => "Entité",
+            T::Event => "Événement métier",
+            T::Screen => "Écran",
+            T::Decision => "Décision d'architecture",
+        }
+    }
+
+    fn site(&self) -> &'static super::SiteText {
+        &SITE
+    }
+
+    fn export_written(&self, pages: usize, dir: &str) -> String {
+        format!("✔ Site généré : {pages} pages dans {dir} (ouvre index.html)")
+    }
+
+    fn export_plantuml(&self, renderer: &str) -> String {
+        format!("Diagrammes PlantUML : {renderer}")
+    }
+
+    fn export_pdf_written(&self, file: &str, browser: &str) -> String {
+        format!("✔ PDF généré : {file} (avec {browser})")
+    }
+
+    fn export_pdf_no_browser(&self, html: &str) -> String {
+        format!(
+            "⚠ Aucun Chrome, Chromium ou Edge trouvé pour produire le PDF. Ouvre {html} dans un navigateur et choisis « Imprimer → Enregistrer en PDF » (ou indique le navigateur avec CYANOPLAN_BROWSER)."
+        )
+    }
+
+    fn export_pdf_failed(&self, reason: &str, html: &str) -> String {
+        format!("✖ Le PDF n'a pas pu être produit ({reason}). Version imprimable : {html}")
+    }
+
+    fn serve_listening(&self, url: &str) -> String {
+        format!("✔ Aperçu sur {url} — rechargé à chaque modification de docs/ (Ctrl+C pour arrêter)")
+    }
+
+    fn serve_rebuilt(&self, pages: usize) -> String {
+        format!("↻ Site régénéré ({pages} pages)")
+    }
+
+    fn serve_failed(&self, reason: &str) -> String {
+        format!("✖ Impossible de démarrer le serveur : {reason}")
+    }
+
     fn layer_label(&self, layer: &str) -> &'static str {
         match layer {
             "00-vision" => "00 · Vision",
@@ -404,3 +462,41 @@ impl Catalog for French {
         format!("✔ Graphe exporté dans {file} ({elements} éléments, {links} liens)")
     }
 }
+
+static SITE: super::SiteText = super::SiteText {
+    home: "Accueil",
+    elements: "Éléments",
+    graph: "Graphe de traçabilité",
+    checks: "Vérifications",
+    search: "Rechercher (RG-001, commande…)",
+    no_result: "Aucun résultat",
+    profile: "Profil",
+    progress: "Avancement",
+    coverage: "Couverture",
+    layer: "Couche",
+    status: "Statut",
+    count: "Éléments",
+    errors: "Erreurs",
+    warnings: "Avertissements",
+    id: "Identifiant",
+    title: "Titre",
+    kind: "Type",
+    defined_in: "Défini dans",
+    not_defined: "Cet identifiant est cité mais n'est défini nulle part.",
+    links_out: "Relié à",
+    links_in: "Cité par",
+    cited_in: "Fichiers qui le citent",
+    line: "ligne",
+    source: "Source",
+    diagram_not_drawn: "Diagramme non dessiné : installe PlantUML (commande plantuml, ou PLANTUML_JAR avec Java), ou relance avec --plantuml-server. Source :",
+    severity: "Niveau",
+    message: "Message",
+    location: "Emplacement",
+    no_finding: "Aucun problème : conception cohérente et traçable.",
+    generated_by: "Généré par Cyanoplan",
+    print_title: "Dossier de conception",
+    contents: "Sommaire",
+    menu: "Menu",
+    neighbourhood: "Voisinage",
+    graph_hint: "Tous les éléments et leurs liens. Pour suivre un élément précis, ouvre sa fiche depuis la page Éléments : elle montre son voisinage.",
+};

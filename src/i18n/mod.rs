@@ -142,6 +142,17 @@ pub trait Catalog: Sync {
     /// Verb shown on graph edges for a link kind code (`tests` → `teste`).
     fn link_label(&self, kind: &str) -> &'static str;
     fn files_label(&self) -> &'static str;
+    fn element_type_label(&self, kind: crate::model::ElementType) -> &'static str;
+    /// Fixed texts of the exported site.
+    fn site(&self) -> &'static SiteText;
+    fn export_written(&self, pages: usize, dir: &str) -> String;
+    fn export_plantuml(&self, renderer: &str) -> String;
+    fn export_pdf_written(&self, file: &str, browser: &str) -> String;
+    fn export_pdf_no_browser(&self, html: &str) -> String;
+    fn export_pdf_failed(&self, reason: &str, html: &str) -> String;
+    fn serve_listening(&self, url: &str) -> String;
+    fn serve_rebuilt(&self, pages: usize) -> String;
+    fn serve_failed(&self, reason: &str) -> String;
     /// Column headings of the traceability matrix.
     fn matrix_headers(&self) -> [&'static str; 7];
     /// A new `matrice.md`, around the generated block.
@@ -160,4 +171,43 @@ pub fn catalog(lang: Lang) -> &'static dyn Catalog {
     match lang {
         Lang::Fr => &French,
     }
+}
+
+/// Fixed texts of the exported site (`cyanoplan export`).
+pub struct SiteText {
+    pub home: &'static str,
+    pub elements: &'static str,
+    pub graph: &'static str,
+    pub checks: &'static str,
+    pub search: &'static str,
+    pub no_result: &'static str,
+    pub profile: &'static str,
+    pub progress: &'static str,
+    pub coverage: &'static str,
+    pub layer: &'static str,
+    pub status: &'static str,
+    pub count: &'static str,
+    pub errors: &'static str,
+    pub warnings: &'static str,
+    pub id: &'static str,
+    pub title: &'static str,
+    pub kind: &'static str,
+    pub defined_in: &'static str,
+    pub not_defined: &'static str,
+    pub links_out: &'static str,
+    pub links_in: &'static str,
+    pub cited_in: &'static str,
+    pub line: &'static str,
+    pub source: &'static str,
+    pub diagram_not_drawn: &'static str,
+    pub severity: &'static str,
+    pub message: &'static str,
+    pub location: &'static str,
+    pub no_finding: &'static str,
+    pub generated_by: &'static str,
+    pub print_title: &'static str,
+    pub contents: &'static str,
+    pub menu: &'static str,
+    pub neighbourhood: &'static str,
+    pub graph_hint: &'static str,
 }
