@@ -1,5 +1,6 @@
 {
   "project": "{{PROJECT_NAME}}",
+  "profile": "{{PROFILE}}",
   "cyanoplanVersion": "{{CYANOPLAN_VERSION}}",
   "createdAt": "{{DATE}}",
   "language": "fr",

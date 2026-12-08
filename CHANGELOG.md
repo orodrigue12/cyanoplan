@@ -6,6 +6,23 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+## [0.4.0] — 2026-12-08
+
+### Ajouté
+
+- **Profils de projet** : `init --profile web|mobile|api|saas|entreprise`. `web` reste le modèle complet et le profil par défaut. Chaque profil passe `check` sans avertissement et a une matrice à jour dès sa création. Le profil est enregistré dans `cyanoplan.json` (`"profile"`).
+- **`init` interactif** : sans `--name` ni `--profile`, dans un terminal, `init` demande le nom, le profil puis une confirmation. `--yes`, ou une entrée qui n'est pas un terminal, prend les valeurs par défaut (ADR-0010).
+- **`cyanoplan add <type> "Titre"`** : ajoute un objectif, une persona, une exigence, une règle, un cas d'utilisation, une entité, un événement, un écran ou un ADR dans sa source de vérité, avec l'identifiant libre suivant. `--dry-run` montre l'ajout sans écrire.
+- **`cyanoplan status`** : statut, nombre d'éléments, erreurs et avertissements de chaque couche, couverture (règles spécifiées, cas d'utilisation avec comportement et écran, écrans avec wireframe, exigences non fonctionnelles avec ADR), prochaine couche à valider. `--format json` disponible.
+- **`cyanoplan validate <couche>`** : valide une couche sans erreur ni avertissement dont les couches précédentes sont validées ; `--force` accepte les avertissements et l'ordre, jamais les erreurs. `--to review|draft` change le statut sans condition.
+- `init` génère la matrice de traçabilité à partir des fichiers du profil.
+- ADR-0010 : `dialoguer` pour les questions interactives.
+
+### Modifié
+
+- Dans un projet créé avec un profil, les fichiers d'une couche absente de `layers` ne sont plus exigés (par exemple `07-ux-ui` pour une API), et les cas d'utilisation n'ont pas besoin d'écran sans couche 07-ux-ui. Les projets plus anciens, sans `"profile"`, gardent toutes les exigences.
+- `AGENTS.md` du template présente `add`, `status` et `validate`, et interdit aux agents de valider avec `--force` sans l'accord de l'humain.
+
 ## [0.3.0] — 2026-12-08
 
 ### Ajouté
@@ -57,7 +74,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Instructions pour les agents : `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, commandes `/cyano-*`.
 - CLI Node.js `init` et `check`.
 
-[Non publié]: https://github.com/orodrigue12/cyanoplan/compare/v0.3.0...HEAD
+[Non publié]: https://github.com/orodrigue12/cyanoplan/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/orodrigue12/cyanoplan/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/orodrigue12/cyanoplan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/orodrigue12/cyanoplan/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/orodrigue12/cyanoplan/releases/tag/v0.1.0

@@ -284,3 +284,102 @@ fn severities_come_from_the_configuration() {
     assert!(out.contains("nope"), "{out}");
     assert!(out.contains("fatal"), "{out}");
 }
+
+#[test]
+fn every_profile_creates_a_clean_design() {
+    let (_d, root) = temp();
+    for profile in ["web", "mobile", "api", "saas", "entreprise"] {
+        let p = root.join(profile);
+        let (out, code) = run(&["init", s(&p), "--name", "X", "--profile", profile]);
+        assert_eq!(code, 0, "{out}");
+        let config = fs::read_to_string(p.join("cyanoplan.json")).unwrap();
+        assert!(config.contains(&format!("\"profile\": \"{profile}\"")), "{config}");
+        let (out, code) = run(&["check", s(&p)]);
+        assert_eq!(code, 0, "{profile}: {out}");
+        assert!(out.contains("Conception cohérente et traçable"), "{profile}: {out}");
+        assert!(!out.contains('⚠'), "{profile}: {out}");
+        assert_eq!(run(&["trace", s(&p), "--check"]).1, 0, "{profile}");
+    }
+    assert!(!root.join("api/docs/07-ux-ui").exists());
+    assert!(
+        root.join("mobile/docs/04-architecture/adr/0005-plateforme-mobile.md")
+            .exists()
+    );
+    let (out, code) = run(&["init", s(&root.join("z")), "--profile", "jeu"]);
+    assert_eq!(code, 1, "{out}");
+}
+
+#[test]
+fn add_writes_the_next_identifier_in_its_source_of_truth() {
+    let (_d, root) = temp();
+    let p = fresh(&root);
+    let rules = p.join("docs/02-regles-metier/regles.md");
+    let before = fs::read_to_string(&rules).unwrap();
+
+    let (out, code) = run(&["add", "rg", "Trois commandes au plus", s(&p), "--dry-run"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("RG-008") && out.contains("--dry-run"), "{out}");
+    assert_eq!(fs::read_to_string(&rules).unwrap(), before);
+
+    let (out, code) = run(&["add", "rg", "Trois commandes au plus", s(&p)]);
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        fs::read_to_string(&rules)
+            .unwrap()
+            .contains("| RG-008 | — | Trois commandes au plus | — | — | draft |")
+    );
+    let (out, _) = run(&["check", s(&p)]);
+    assert!(out.contains("8 règles"), "{out}");
+    assert!(out.contains("RG-008 n'a pas de spécification exécutable"), "{out}");
+
+    let (out, code) = run(&["add", "adr", "Cache", s(&p)]);
+    assert_eq!(code, 0, "{out}");
+    assert!(p.join("docs/04-architecture/adr/0005-cache.md").exists());
+
+    let (out, code) = run(&["add", "xyz", "a", s(&p)]);
+    assert_eq!(code, 1);
+    assert!(out.contains("Type inconnu"), "{out}");
+}
+
+#[test]
+fn status_and_validate_follow_the_design_order() {
+    let (_d, root) = temp();
+    let p = fresh(&root);
+    let (out, code) = run(&["status", s(&p)]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("Prochaine couche à valider : 00-vision"), "{out}");
+    assert!(out.contains("2/5"), "{out}");
+
+    let (out, code) = run(&["validate", "02", s(&p)]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("couches précédentes"), "{out}");
+
+    let config = p.join("cyanoplan.json");
+    let before = fs::read_to_string(&config).unwrap();
+    let (out, code) = run(&["validate", "vision", s(&p)]);
+    assert_eq!(code, 0, "{out}");
+    let after = fs::read_to_string(&config).unwrap();
+    assert_eq!(
+        after,
+        before.replace("\"00-vision\": \"draft\"", "\"00-vision\": \"validated\"")
+    );
+
+    let (out, code) = run(&["status", s(&p), "--format", "json"]);
+    assert_eq!(code, 0);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["layers"][0]["status"], "validated");
+    assert_eq!(v["nextToValidate"], "01-domaine");
+    assert_eq!(v["coverage"]["rulesSpecified"]["total"], 7);
+
+    // A warning in the layer blocks the validation, unless --force.
+    edit(&p, "docs/02-regles-metier/regles.md", |t| {
+        t.replace("| RG-007 |", "| RG-007 | x |\n| RG-008 |")
+    });
+    run(&["validate", "01", s(&p)]);
+    let (out, code) = run(&["validate", "02", s(&p)]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("--force"), "{out}");
+    let (out, code) = run(&["validate", "02", s(&p), "--force"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("accepté"), "{out}");
+}

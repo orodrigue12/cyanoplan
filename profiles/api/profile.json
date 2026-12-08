@@ -1,0 +1,40 @@
+{
+  "label": "API / back-end",
+  "description": "Service sans interface : pas de couche UX/UI, contrat OpenAPI sécurisé, versionnage et authentification décidés par ADR.",
+  "remove": [
+    "docs/07-ux-ui/",
+    "docs/04-architecture/adr/0004-accessibilite.md"
+  ],
+  "patches": [
+    {
+      "file": "cyanoplan.json",
+      "replace": "\"06-api\": \"draft\",\n    \"07-ux-ui\": \"draft\"",
+      "with": "\"06-api\": \"draft\""
+    },
+    {
+      "file": "docs/00-vision/vision.md",
+      "replace": "| ENF-004 | Accessibilité | Interfaces | WCAG 2.2 niveau AA |",
+      "with": "| ENF-004 | Compatibilité | Évolution du contrat d'API | Aucune rupture sans nouvelle version majeure (`/v2`) |\n| ENF-005 | Sécurité | Authentification des applications clientes | Jeton signé à durée limitée sur chaque appel |"
+    },
+    {
+      "file": "docs/03-uml/cas-utilisation.md",
+      "replace": "> Les lignes **Exigences**, **Règles**, **Entités** et **Écrans** de chaque fiche",
+      "with": "> Les lignes **Exigences**, **Règles** et **Entités** de chaque fiche"
+    },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Écrans | ECR-001 Catalogue, ECR-002 Panier |\n", "with": "" },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Écrans | ECR-004 Commandes du jour, ECR-005 Détail de la commande |\n", "with": "" },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Écrans | ECR-003 Suivi de commande |\n", "with": "" },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Écrans | — (traitement automatique) |\n", "with": "" },
+    { "file": "docs/03-uml/sequences/suivre-commande.puml", "replace": "' Réf. : UC-003, ENT-001, ECR-003", "with": "' Réf. : UC-003, ENT-001" },
+    {
+      "file": "docs/06-api/openapi.yaml",
+      "replace": "tags:\n  - name: commandes",
+      "with": "security:\n  - bearerAuth: []\ntags:\n  - name: commandes"
+    },
+    {
+      "file": "docs/06-api/openapi.yaml",
+      "after": "components:",
+      "insert": "  securitySchemes:\n    bearerAuth:\n      type: http\n      scheme: bearer\n      bearerFormat: JWT\n      description: Jeton signé à durée limitée (ENF-005, ADR-0005)"
+    }
+  ]
+}

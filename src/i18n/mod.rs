@@ -106,6 +106,28 @@ pub trait Catalog: Sync {
     fn init_created(&self, count: usize, target: &str) -> String;
     fn init_skipped(&self, count: usize) -> String;
     fn init_failed(&self, reason: &str) -> String;
+    fn init_profile(&self, id: &str, label: &str) -> String;
+    fn init_cancelled(&self) -> &'static str;
+    fn prompt_name(&self) -> &'static str;
+    fn add_error(&self, error: &crate::add::AddError) -> String;
+    fn add_written(&self, id: &str, file: &str, created: bool, dry_run: bool) -> String;
+    fn add_next_steps(&self, id: &str) -> String;
+    fn status_profile(&self, profile: &str) -> String;
+    fn status_headers(&self) -> [&'static str; 5];
+    fn status_global(&self, errors: usize, warnings: usize) -> String;
+    fn coverage_title(&self) -> &'static str;
+    fn coverage_rules(&self, c: (usize, usize)) -> String;
+    fn coverage_behavior(&self, c: (usize, usize)) -> String;
+    fn coverage_screens(&self, c: (usize, usize)) -> String;
+    fn coverage_wireframes(&self, c: (usize, usize)) -> String;
+    fn coverage_adr(&self, c: (usize, usize)) -> String;
+    fn status_next(&self, layer: &str) -> String;
+    fn status_all_validated(&self) -> String;
+    fn validate_error(&self, error: &crate::status::ValidateError) -> String;
+    fn validate_done(&self, layer: &str, from: Option<&str>, to: &str) -> String;
+    fn validate_forced(&self, warnings: usize) -> String;
+    fn prompt_profile(&self) -> &'static str;
+    fn prompt_confirm(&self, name: &str, profile: &str, target: &str) -> String;
     /// Next steps after `init`; `bold` wraps the parts to emphasise.
     fn init_next_steps(&self, bold: &dyn Fn(&str) -> String) -> String;
     fn init_example_notice(&self) -> &'static str;

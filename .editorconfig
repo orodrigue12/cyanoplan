@@ -18,5 +18,5 @@ trim_trailing_whitespace = false
 trim_trailing_whitespace = false
 insert_final_newline = false
 
-[template/**]
+[{template,profiles}/**]
 trim_trailing_whitespace = false

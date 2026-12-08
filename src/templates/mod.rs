@@ -1,4 +1,14 @@
 //! The design template embedded in the binary, and project initialisation.
+//!
+//! `template/` is the common base (it is the `web` profile). Each folder of
+//! `profiles/` holds a `profile.json` manifest and an optional `files/`
+//! overlay:
+//!
+//! - `remove`: base files (or folders ending with `/`) the profile drops;
+//! - `patches`: small edits of base files, so that the example stays written
+//!   once: `{"file", "after" | "before": "text of a line", "insert": "lines"}`
+//!   or `{"file", "replace": "text", "with": "text"}`;
+//! - `files/`: files added to the base, or replacing base files.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -9,10 +19,18 @@ use std::sync::LazyLock;
 use include_dir::{Dir, DirEntry, include_dir};
 use regex::{Captures, Regex};
 
+use crate::core::DocFile;
 use crate::core::date::today_utc;
 use crate::core::fs::slugify;
+use crate::extract::extract_docs;
+use crate::i18n::{Lang, catalog};
+use crate::trace::{MATRIX_FILE, render_block, update};
 
 static TEMPLATE: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/template");
+static PROFILES: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/profiles");
+
+/// Profile used when none is given.
+pub const DEFAULT_PROFILE: &str = "web";
 
 /// Extensions of the files in which `{{VARIABLES}}` are replaced.
 const TEXT_EXTENSIONS: &[&str] = &[
@@ -29,21 +47,205 @@ pub struct TemplateFile {
     pub contents: &'static [u8],
 }
 
-/// Every template file, sorted by name at each folder level.
+/// Every file of the base template, sorted by name at each folder level.
 pub fn files() -> Vec<TemplateFile> {
     let mut out = Vec::new();
-    collect(&TEMPLATE, &mut out);
+    collect(&TEMPLATE, "", &mut out);
     out
 }
 
-fn collect(dir: &'static Dir<'static>, out: &mut Vec<TemplateFile>) {
+/// A project profile (`web`, `mobile`, `api`, `saas`, `entreprise`).
+#[derive(Debug, Clone)]
+pub struct Profile {
+    pub id: &'static str,
+    pub label: String,
+    pub description: String,
+    /// Base files (or folders, ending with `/`) the profile does not use.
+    pub remove: Vec<String>,
+    pub patches: Vec<Patch>,
+    overlay: Option<&'static Dir<'static>>,
+}
+
+/// An edit of a base file by a profile.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Patch {
+    pub file: String,
+    pub kind: PatchKind,
+    /// Text searched for: part of a line for `After`/`Before`, any text for `Replace`.
+    pub anchor: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PatchKind {
+    After,
+    Before,
+    Replace,
+}
+
+impl Patch {
+    fn parse(v: &serde_json::Value) -> Option<Self> {
+        let get = |k: &str| v.get(k).and_then(|x| x.as_str()).map(str::to_string);
+        let (kind, anchor, text) = if let Some(a) = get("after") {
+            (PatchKind::After, a, get("insert")?)
+        } else if let Some(a) = get("before") {
+            (PatchKind::Before, a, get("insert")?)
+        } else {
+            (PatchKind::Replace, get("replace")?, get("with")?)
+        };
+        Some(Self {
+            file: get("file")?,
+            kind,
+            anchor,
+            text,
+        })
+    }
+
+    /// Applies the patch; `None` when the anchor is not found exactly once.
+    pub fn apply(&self, text: &str) -> Option<String> {
+        if text.matches(self.anchor.as_str()).count() != 1 {
+            return None;
+        }
+        let start = text.find(self.anchor.as_str())?;
+        match self.kind {
+            PatchKind::Replace => Some(text.replacen(self.anchor.as_str(), &self.text, 1)),
+            PatchKind::After => {
+                let end = text[start..].find('\n').map_or(text.len(), |i| start + i + 1);
+                let sep = if end == text.len() && !text.ends_with('\n') {
+                    "\n"
+                } else {
+                    ""
+                };
+                Some(format!("{}{sep}{}\n{}", &text[..end], self.text, &text[end..]))
+            }
+            PatchKind::Before => {
+                let line = text[..start].rfind('\n').map_or(0, |i| i + 1);
+                Some(format!("{}{}\n{}", &text[..line], self.text, &text[line..]))
+            }
+        }
+    }
+}
+
+/// Every profile, the default one first.
+pub fn profiles() -> Vec<Profile> {
+    let mut out: Vec<Profile> = PROFILES
+        .dirs()
+        .filter_map(|dir| {
+            let id = dir.path().file_name()?.to_str()?;
+            let manifest = dir.get_file(dir.path().join("profile.json"))?;
+            let v: serde_json::Value = serde_json::from_slice(manifest.contents()).expect("valid profile.json");
+            let text = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or_default().to_string();
+            let remove = v
+                .get("remove")
+                .and_then(|r| r.as_array())
+                .map(|r| r.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+                .unwrap_or_default();
+            let patches = v
+                .get("patches")
+                .and_then(|r| r.as_array())
+                .map(|r| r.iter().map(|p| Patch::parse(p).expect("valid patch")).collect())
+                .unwrap_or_default();
+            Some(Profile {
+                id,
+                label: text("label"),
+                description: text("description"),
+                remove,
+                patches,
+                overlay: dir.get_dir(dir.path().join("files")),
+            })
+        })
+        .collect();
+    out.sort_by_key(|p| (p.id != DEFAULT_PROFILE, v_order(p.id)));
+    out
+}
+
+/// Display order of the profiles, from the simplest to the largest.
+fn v_order(id: &str) -> usize {
+    ["web", "mobile", "api", "saas", "entreprise"]
+        .iter()
+        .position(|p| *p == id)
+        .unwrap_or(usize::MAX)
+}
+
+pub fn profile(id: &str) -> Option<Profile> {
+    profiles().into_iter().find(|p| p.id == id)
+}
+
+impl Profile {
+    /// Files of the project this profile creates, sorted like [`files`],
+    /// with the patches applied. A patch whose anchor is missing is skipped
+    /// (a unit test makes sure none is).
+    pub fn files(&self) -> Vec<(&'static str, std::borrow::Cow<'static, [u8]>)> {
+        self.raw_files()
+            .into_iter()
+            .map(|f| {
+                let mut bytes = std::borrow::Cow::Borrowed(f.contents);
+                for patch in self.patches.iter().filter(|p| p.file == f.rel) {
+                    if let Some(t) = patch.apply(&String::from_utf8_lossy(&bytes)) {
+                        bytes = std::borrow::Cow::Owned(t.into_bytes());
+                    }
+                }
+                (f.rel, bytes)
+            })
+            .collect()
+    }
+
+    /// Patches whose anchor is not found exactly once in their file.
+    pub fn broken_patches(&self) -> Vec<&Patch> {
+        let files = self.raw_files();
+        let mut texts: Vec<(&str, String)> = files
+            .iter()
+            .map(|f| (f.rel, String::from_utf8_lossy(f.contents).into_owned()))
+            .collect();
+        let mut broken = Vec::new();
+        for patch in &self.patches {
+            match texts
+                .iter_mut()
+                .find(|(rel, _)| *rel == patch.file)
+                .and_then(|(_, t)| patch.apply(t).map(|n| (t, n)))
+            {
+                Some((t, n)) => *t = n,
+                None => broken.push(patch),
+            }
+        }
+        broken
+    }
+
+    fn raw_files(&self) -> Vec<TemplateFile> {
+        let removed = |rel: &str| {
+            self.remove.iter().any(|r| {
+                if r.ends_with('/') {
+                    rel.starts_with(r.as_str())
+                } else {
+                    rel == r
+                }
+            })
+        };
+        let mut out: Vec<TemplateFile> = files().into_iter().filter(|f| !removed(f.rel)).collect();
+        if let Some(dir) = self.overlay {
+            let mut extra = Vec::new();
+            collect(dir, &format!("{}/", dir.path().to_str().expect("UTF-8")), &mut extra);
+            for f in extra {
+                match out.iter_mut().find(|o| o.rel == f.rel) {
+                    Some(o) => *o = f,
+                    None => out.push(f),
+                }
+            }
+        }
+        out.sort_by(|a, b| a.rel.split('/').cmp(b.rel.split('/')));
+        out
+    }
+}
+
+fn collect(dir: &'static Dir<'static>, prefix: &str, out: &mut Vec<TemplateFile>) {
     let mut entries: Vec<&'static DirEntry<'static>> = dir.entries().iter().collect();
     entries.sort_by_key(|e| e.path().file_name().map(|n| n.to_os_string()));
     for entry in entries {
         match entry {
-            DirEntry::Dir(d) => collect(d, out),
+            DirEntry::Dir(d) => collect(d, prefix, out),
             DirEntry::File(f) => {
-                let rel = f.path().to_str().expect("template paths are UTF-8");
+                let path = f.path().to_str().expect("template paths are UTF-8");
+                let rel = path.strip_prefix(prefix).unwrap_or(path);
                 out.push(TemplateFile {
                     rel,
                     contents: f.contents(),
@@ -60,7 +262,12 @@ pub struct Variables(BTreeMap<&'static str, String>);
 impl Variables {
     /// Standard variables for a project name.
     pub fn for_project(name: &str) -> Self {
+        Self::new(name, DEFAULT_PROFILE)
+    }
+
+    pub fn new(name: &str, profile: &str) -> Self {
         let mut vars = BTreeMap::new();
+        vars.insert("PROFILE", profile.to_string());
         vars.insert("PROJECT_NAME", name.to_string());
         vars.insert("PROJECT_SLUG", slugify(name));
         vars.insert("DATE", today_utc());
@@ -95,6 +302,8 @@ pub struct InitOptions {
     pub target: PathBuf,
     pub name: String,
     pub force: bool,
+    /// Profile identifier; see [`profiles`].
+    pub profile: String,
 }
 
 /// What `init` did.
@@ -105,26 +314,60 @@ pub struct InitOutcome {
     pub skipped: Vec<String>,
 }
 
-/// Copies the template into `target`, replacing the variables in text files.
-/// Existing files are kept unless `force` is set.
+/// Files of a new project with `profile`, variables replaced, and the
+/// traceability matrix generated from the other files.
+pub fn render_project(profile: &Profile, vars: &Variables) -> Vec<(&'static str, Vec<u8>)> {
+    let mut out: Vec<(&'static str, Vec<u8>)> = profile
+        .files()
+        .into_iter()
+        .map(|(rel, contents)| {
+            let bytes = if is_text(rel) {
+                render(&String::from_utf8_lossy(&contents), vars).into_bytes()
+            } else {
+                contents.into_owned()
+            };
+            (rel, bytes)
+        })
+        .collect();
+    let docs: Vec<DocFile> = out
+        .iter()
+        .filter(|(rel, _)| rel.starts_with("docs/") && *rel != MATRIX_FILE)
+        .map(|(rel, b)| DocFile {
+            rel: (*rel).to_string(),
+            text: String::from_utf8_lossy(b).into_owned(),
+        })
+        .collect();
+    let cat = catalog(Lang::default());
+    let (block, _) = render_block(&extract_docs(&docs), cat);
+    match out.iter_mut().find(|(rel, _)| *rel == MATRIX_FILE) {
+        Some((_, b)) => *b = update(Some(&String::from_utf8_lossy(b)), &block, cat).into_bytes(),
+        None => out.push((MATRIX_FILE, cat.matrix_document(&block).into_bytes())),
+    }
+    out
+}
+
+/// Copies the template of the chosen profile into `target`, replacing the
+/// variables in text files. Existing files are kept unless `force` is set.
 pub fn init(opts: &InitOptions) -> io::Result<InitOutcome> {
-    let vars = Variables::for_project(&opts.name);
+    let profile = profile(&opts.profile).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("profil inconnu : {}", opts.profile),
+        )
+    })?;
+    let vars = Variables::new(&opts.name, profile.id);
     fs::create_dir_all(&opts.target)?;
     let mut outcome = InitOutcome::default();
-    for file in files() {
-        let dest = file.rel.split('/').fold(opts.target.clone(), |p, part| p.join(part));
+    for (rel, bytes) in render_project(&profile, &vars) {
+        let dest = rel.split('/').fold(opts.target.clone(), |p, part| p.join(part));
         if dest.exists() && !opts.force {
-            outcome.skipped.push(file.rel.to_string());
+            outcome.skipped.push(rel.to_string());
             continue;
         }
         if let Some(parent) = dest.parent() {
             fs::create_dir_all(parent)?;
         }
-        if is_text(file.rel) {
-            fs::write(&dest, render(&String::from_utf8_lossy(file.contents), &vars))?;
-        } else {
-            fs::write(&dest, file.contents)?;
-        }
+        fs::write(&dest, bytes)?;
         outcome.created += 1;
     }
     Ok(outcome)
@@ -161,6 +404,7 @@ mod tests {
             target: target.clone(),
             name: "Demo".into(),
             force: false,
+            profile: DEFAULT_PROFILE.into(),
         };
         let first = init(&opts).unwrap();
         assert_eq!((first.created, first.skipped.len()), (48, 0));
@@ -176,5 +420,71 @@ mod tests {
         let forced = init(&InitOptions { force: true, ..opts }).unwrap();
         assert_eq!(forced.created, 48);
         assert_ne!(fs::read_to_string(target.join("AGENTS.md")).unwrap(), "mine");
+    }
+
+    #[test]
+    fn web_profile_is_the_base_template_unchanged() {
+        let web = profile("web").unwrap();
+        let vars = Variables::new("Demo", "web");
+        let base: Vec<(String, Vec<u8>)> = files()
+            .into_iter()
+            .map(|f| {
+                let b = if is_text(f.rel) {
+                    render(&String::from_utf8_lossy(f.contents), &vars).into_bytes()
+                } else {
+                    f.contents.to_vec()
+                };
+                (f.rel.to_string(), b)
+            })
+            .collect();
+        let rendered: Vec<(String, Vec<u8>)> = render_project(&web, &vars)
+            .into_iter()
+            .map(|(r, b)| (r.to_string(), b))
+            .collect();
+        assert_eq!(rendered, base, "the template matrix must match `cyanoplan trace`");
+    }
+
+    #[test]
+    fn profiles_are_listed_default_first() {
+        let ids: Vec<_> = profiles().iter().map(|p| p.id).collect();
+        assert_eq!(ids, ["web", "mobile", "api", "saas", "entreprise"]);
+        assert!(
+            profiles()
+                .iter()
+                .all(|p| !p.label.is_empty() && !p.description.is_empty())
+        );
+    }
+
+    #[test]
+    fn every_patch_applies_exactly_once() {
+        for p in profiles() {
+            let broken: Vec<_> = p.broken_patches().into_iter().map(|b| (&b.file, &b.anchor)).collect();
+            assert!(broken.is_empty(), "profile {}: {broken:?}", p.id);
+        }
+    }
+
+    #[test]
+    fn patches() {
+        let after = Patch {
+            file: String::new(),
+            kind: PatchKind::After,
+            anchor: "b".into(),
+            text: "X".into(),
+        };
+        assert_eq!(after.apply("a\nb1\nc\n").unwrap(), "a\nb1\nX\nc\n");
+        assert_eq!(after.apply("a\nb").unwrap(), "a\nb\nX\n");
+        assert_eq!(after.apply("b b"), None, "ambiguous anchor");
+        assert_eq!(after.apply("a"), None, "missing anchor");
+        let before = Patch {
+            kind: PatchKind::Before,
+            ..after.clone()
+        };
+        assert_eq!(before.apply("a\nxb\n").unwrap(), "a\nX\nxb\n");
+        let replace = Patch {
+            kind: PatchKind::Replace,
+            anchor: "b\nc".into(),
+            ..after
+        };
+        assert_eq!(replace.apply("a\nb\nc\n").unwrap(), "a\nX\n");
     }
 }

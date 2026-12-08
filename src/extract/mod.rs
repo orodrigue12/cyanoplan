@@ -17,8 +17,13 @@ use crate::model::{Element, ElementType, EnumDef, Format, Link, LinkKind, Locati
 
 /// Builds the model of a project from every file under `docs/`.
 pub fn extract(project: &Project) -> Model {
+    extract_docs(project.docs())
+}
+
+/// Builds the model from files of `docs/` already in memory.
+pub fn extract_docs(files: &[DocFile]) -> Model {
     let mut model = Model::default();
-    for file in project.docs() {
+    for file in files {
         let format = extract_file(file, &mut model);
         model.files.push((file.rel.clone(), format));
     }

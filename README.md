@@ -27,7 +27,7 @@ Cyanoplan est un binaire unique, écrit en Rust, qui fonctionne hors ligne : le 
 
 ```bash
 # Depuis le dépôt cloné (Rust 1.86 ou plus récent)
-cargo run -- init ../mon-projet --name "Mon Projet"
+cargo run -- init ../mon-projet --name "Mon Projet" --profile web
 
 # Ou installé depuis les sources
 cargo install --path .
@@ -36,6 +36,20 @@ cyanoplan init mon-projet --name "Mon Projet"
 # (après publication) via npm, crates.io ou les binaires de GitHub Releases
 npx cyanoplan init mon-projet --name "Mon Projet"
 ```
+
+Sans `--name` ni `--profile`, `init` pose les questions dans le terminal (nom, profil, confirmation). Avec `--yes`, ou hors d'un terminal (CI, script), il prend les valeurs par défaut sans rien demander.
+
+### Profils
+
+| Profil | Pour | Ce qui change par rapport au modèle complet |
+|---|---|---|
+| `web` (défaut) | Application web | Rien : le modèle complet, de la vision à l'UX/UI |
+| `mobile` | Application mobile | Exigences hors ligne et notifications, règle RG-008, wireframe du suivi, ADR sur la plateforme |
+| `api` | API / back-end | Pas de couche 07-ux-ui ni d'écrans, sécurité dans `openapi.yaml`, ADR sur le versionnage et l'authentification |
+| `saas` | SaaS multi-locataire | Isolation des locataires et abonnement (RG-008, RG-009), ADR sur l'isolation des données |
+| `entreprise` | Système d'entreprise | Habilitations par rôle et journal d'audit (RG-008, RG-009), ADR sur les habilitations |
+
+Chaque profil part du même exemple fil rouge (gestion de commandes) et passe `cyanoplan check` sans avertissement. Les profils sont décrits dans `profiles/` : un manifeste `profile.json` (fichiers retirés, petites modifications) et des fichiers ajoutés.
 
 Ensuite, dans le projet :
 
@@ -46,7 +60,39 @@ cyanoplan trace --check            # échoue si la matrice n'est pas à jour (ut
 cyanoplan graph > graphe.mmd       # graphe de traçabilité en Mermaid
 cyanoplan graph --format json      # le même graphe en JSON
 cyanoplan check --format sarif     # rapport SARIF 2.1.0 (GitHub code scanning)
+cyanoplan add rg "Titre"           # ajoute RG-008 (identifiant libre suivant) dans regles.md
+cyanoplan add uc "Titre" --dry-run # montre ce qui serait ajouté, sans écrire
+cyanoplan status                   # avancement par couche et couverture
+cyanoplan validate 02              # passe 02-regles-metier à « validated » si elle est prête
 ```
+
+### Ajouter un élément
+
+`cyanoplan add <type> "Titre"` écrit l'élément dans sa source de vérité avec l'identifiant libre suivant. Un identifiant déjà cité quelque part, même supprimé, n'est jamais réutilisé.
+
+| Type | Fichier |
+|---|---|
+| `obj`, `exi`, `enf` | `docs/00-vision/vision.md` |
+| `per` | `docs/00-vision/personas.md` |
+| `evt` | `docs/01-domaine/evenements.md` |
+| `rg` | `docs/02-regles-metier/regles.md` |
+| `uc` | `docs/03-uml/cas-utilisation.md` (fiche) et `cas-utilisation.puml` |
+| `ent` | `docs/03-uml/classes.puml` |
+| `ecr` | `docs/07-ux-ui/parcours.md` |
+| `adr` | nouveau fichier dans `docs/04-architecture/adr/`, à partir de `0000-modele.md` |
+
+Seuls l'identifiant et le titre sont remplis ; le reste vaut `—` ou `à compléter`, pour que `check` continue de signaler ce qui manque.
+
+### Valider une couche
+
+`cyanoplan validate <couche>` (`02`, `regles` ou `02-regles-metier`) suit l'ordre de conception :
+
+- une couche avec des erreurs n'est jamais validée ;
+- une couche avec des avertissements ne l'est qu'avec `--force` ;
+- les couches précédentes doivent déjà être validées (`--force` pour passer outre) ;
+- `--to review` ou `--to draft` change le statut sans condition.
+
+Seule la valeur de la couche change dans `cyanoplan.json` : le reste du fichier est conservé tel quel.
 
 ### Ce que vérifie `check`
 
@@ -180,7 +226,7 @@ Les fichiers générés contiennent un **exemple fil rouge** (gestion de command
 - [x] CLI réécrite en Rust, testée sur Linux, macOS et Windows (v0.2.0)
 - [x] Moteur de traçabilité : `check` sur un graphe, sorties JSON et SARIF, `cyanoplan graph`, `cyanoplan trace` (v0.3.0)
 - [ ] `cyanoplan export` : site statique de la conception (diagrammes rendus)
-- [ ] Profils de projet (web, mobile, API, SaaS, entreprise), `init` interactif, `add`, `status`, `validate`
+- [x] Profils de projet (web, mobile, API, SaaS, entreprise), `init` interactif, `add`, `status`, `validate` (v0.4.0)
 - [ ] Serveur MCP Cyanoplan, `cyanoplan guard`, GitHub Action
 - [ ] Extension VS Code / Cursor
 - [ ] Site de documentation et version 1.0

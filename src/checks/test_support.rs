@@ -22,6 +22,25 @@ impl TestProject {
         Self { dir }
     }
 
+    /// A fresh project of the given profile, as `init` creates it, with
+    /// some files replaced (`Some`) or removed (`None`).
+    pub fn from_profile(profile: &str, changes: &[(&str, Option<&str>)]) -> Self {
+        let p = crate::templates::profile(profile).unwrap();
+        let vars = crate::templates::Variables::new("Test", profile);
+        let mut files: Vec<(String, String)> = crate::templates::render_project(&p, &vars)
+            .into_iter()
+            .map(|(rel, b)| (rel.to_string(), String::from_utf8_lossy(&b).into_owned()))
+            .collect();
+        for (rel, text) in changes {
+            files.retain(|(r, _)| r != rel);
+            if let Some(t) = text {
+                files.push(((*rel).to_string(), (*t).to_string()));
+            }
+        }
+        let refs: Vec<(&str, &str)> = files.iter().map(|(r, t)| (r.as_str(), t.as_str())).collect();
+        Self::new(&refs)
+    }
+
     pub fn load(&self) -> Project {
         Project::load(self.dir.path())
     }

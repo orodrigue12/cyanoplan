@@ -88,14 +88,21 @@ impl Catalog for French {
 
     fn help(&self) -> &'static str {
         "  Usage :
-    cyanoplan init [dossier] [--name \"Nom du projet\"] [--force]
+    cyanoplan init [dossier] [--name \"Nom du projet\"] [--profile web|mobile|api|saas|entreprise] [--force] [--yes]
         Initialise la structure de conception dans le dossier (par défaut : dossier courant).
+        Sans --name ni --profile, les questions sont posées dans le terminal (--yes : valeurs par défaut).
     cyanoplan check [dossier] [--format text|json|sarif]
         Vérifie la complétude et la traçabilité de la conception.
     cyanoplan trace [dossier] [--check]
         Régénère la matrice de traçabilité (--check : vérifie seulement qu'elle est à jour).
     cyanoplan graph [dossier] [--format mermaid|json] [--output fichier]
         Exporte le graphe de traçabilité en Mermaid ou en JSON.
+    cyanoplan add <type> \"Titre\" [dossier] [--dry-run]
+        Ajoute un élément (obj, per, exi, enf, rg, uc, ent, evt, ecr, adr) avec l'identifiant libre suivant.
+    cyanoplan status [dossier] [--format text|json]
+        Affiche l'avancement de chaque couche et la couverture de la conception.
+    cyanoplan validate <couche> [dossier] [--to draft|review|validated] [--force]
+        Change le statut d'une couche ; la validation exige une couche sans erreur ni avertissement.
     cyanoplan help | version
 "
     }
@@ -126,6 +133,129 @@ impl Catalog for French {
 
     fn init_failed(&self, reason: &str) -> String {
         format!("✖ Initialisation impossible : {reason}")
+    }
+
+    fn init_profile(&self, id: &str, label: &str) -> String {
+        format!("Profil : {label} ({id})")
+    }
+
+    fn init_cancelled(&self) -> &'static str {
+        "Initialisation annulée."
+    }
+
+    fn add_error(&self, error: &crate::add::AddError) -> String {
+        use crate::add::AddError;
+        match error {
+            AddError::UnknownType(t) => {
+                format!("Type inconnu : {t}. Types possibles : obj, per, exi, enf, rg, uc, ent, evt, ecr, adr")
+            }
+            AddError::EmptyTitle => "Le titre ne peut pas être vide".to_string(),
+            AddError::MissingFile(f) => format!("Fichier manquant : {f}"),
+            AddError::NoModel { prefix, file } => {
+                format!("Aucun élément {prefix} dans {file} pour servir de modèle : ajoute le premier à la main")
+            }
+        }
+    }
+
+    fn add_written(&self, id: &str, file: &str, created: bool, dry_run: bool) -> String {
+        match (created, dry_run) {
+            (true, false) => format!("✔ {id} créé : {file}"),
+            (false, false) => format!("✔ {id} ajouté dans {file}"),
+            (true, true) => format!("○ {id} serait créé : {file} (--dry-run, rien n'est écrit)"),
+            (false, true) => format!("○ {id} serait ajouté dans {file} (--dry-run, rien n'est écrit)"),
+        }
+    }
+
+    fn add_next_steps(&self, id: &str) -> String {
+        format!(
+            "Complète {id} (les « — » et « à compléter »), relie-le aux autres éléments, puis lance « cyanoplan trace » et « cyanoplan check »."
+        )
+    }
+
+    fn status_profile(&self, profile: &str) -> String {
+        format!("Profil : {profile}")
+    }
+
+    fn status_headers(&self) -> [&'static str; 5] {
+        ["Couche", "Statut", "Éléments", "Erreurs", "Avert."]
+    }
+
+    fn status_global(&self, errors: usize, warnings: usize) -> String {
+        format!("Hors couches : {errors} erreur(s), {warnings} avertissement(s) (voir « cyanoplan check »)")
+    }
+
+    fn coverage_title(&self) -> &'static str {
+        "Couverture :"
+    }
+
+    fn coverage_rules(&self, (c, t): (usize, usize)) -> String {
+        format!("règles avec spécification exécutable   {c}/{t}")
+    }
+
+    fn coverage_behavior(&self, (c, t): (usize, usize)) -> String {
+        format!("cas d'utilisation avec comportement    {c}/{t}")
+    }
+
+    fn coverage_screens(&self, (c, t): (usize, usize)) -> String {
+        format!("cas d'utilisation avec écran           {c}/{t}")
+    }
+
+    fn coverage_wireframes(&self, (c, t): (usize, usize)) -> String {
+        format!("écrans avec wireframe                  {c}/{t}")
+    }
+
+    fn coverage_adr(&self, (c, t): (usize, usize)) -> String {
+        format!("exigences non fonctionnelles avec ADR  {c}/{t}")
+    }
+
+    fn status_next(&self, layer: &str) -> String {
+        format!("Prochaine couche à valider : {layer} (cyanoplan validate {layer})")
+    }
+
+    fn status_all_validated(&self) -> String {
+        "✔ Toutes les couches sont validées.".to_string()
+    }
+
+    fn validate_error(&self, error: &crate::status::ValidateError) -> String {
+        use crate::status::ValidateError as E;
+        match error {
+            E::NoConfig => "cyanoplan.json est absent : lance d'abord « cyanoplan init »".to_string(),
+            E::InvalidConfig(e) => format!("cyanoplan.json invalide : {e}"),
+            E::UnknownLayer { input, layers } => {
+                format!("Couche inconnue : {input}. Couches du projet : {}", layers.join(", "))
+            }
+            E::UnknownStatus(s) => format!("Statut inconnu : {s} (draft, review ou validated)"),
+            E::Errors { layer, errors } => {
+                format!("✖ {layer} ne peut pas être validée : {errors} erreur(s) à corriger (voir « cyanoplan check »)")
+            }
+            E::Warnings { layer, warnings } => format!(
+                "✖ {layer} n'est pas validée : {warnings} avertissement(s) restant(s). Corrige-les, ou relance avec --force pour les accepter"
+            ),
+            E::PreviousLayers { layer, pending } => format!(
+                "✖ {layer} n'est pas validée : les couches précédentes doivent l'être d'abord ({}). Relance avec --force pour passer outre",
+                pending.join(", ")
+            ),
+        }
+    }
+
+    fn validate_done(&self, layer: &str, from: Option<&str>, to: &str) -> String {
+        format!("✔ {layer} : {} → {to} (cyanoplan.json mis à jour)", from.unwrap_or("—"))
+    }
+
+    fn validate_forced(&self, warnings: usize) -> String {
+        format!("⚠ {warnings} avertissement(s) accepté(s) avec --force")
+    }
+
+    fn prompt_name(&self) -> &'static str {
+        "Nom du projet"
+    }
+
+    fn prompt_profile(&self) -> &'static str {
+        "Profil du projet"
+    }
+
+    fn prompt_confirm(&self, name: &str, profile: &str, target: &str) -> String {
+        format!("Créer « {name} » (profil {profile}) dans {target} ?")
     }
 
     fn init_next_steps(&self, bold: &dyn Fn(&str) -> String) -> String {

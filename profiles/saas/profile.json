@@ -1,0 +1,29 @@
+{
+  "label": "SaaS multi-locataire",
+  "description": "Service partagé par plusieurs boutiques clientes : isolation des données de chaque locataire et abonnement.",
+  "patches": [
+    {
+      "file": "docs/00-vision/vision.md",
+      "replace": "- Gestion multi-boutiques",
+      "with": "- Facturation à l'usage (seul l'abonnement mensuel est prévu)"
+    },
+    {
+      "file": "docs/00-vision/vision.md",
+      "after": "| ENF-004 |",
+      "insert": "| ENF-005 | Isolation | Données de chaque locataire | Aucune donnée d'une boutique visible par une autre, vérifié par des tests automatisés |\n| ENF-006 | Exploitation | Ajout d'un nouveau locataire | Boutique opérationnelle en moins de 5 min, sans intervention technique |"
+    },
+    {
+      "file": "docs/00-vision/glossaire.md",
+      "after": "| Boutique |",
+      "insert": "| Locataire | Boutique cliente du service, dont les données sont isolées de celles des autres | `Shop` (identifiant `shopId`) | client SaaS |\n| Abonnement | Droit d'usage mensuel d'une boutique ; suspendu si le paiement échoue | `Subscription` | licence, forfait |"
+    },
+    {
+      "file": "docs/02-regles-metier/regles.md",
+      "after": "| RG-007 |",
+      "insert": "| RG-008 | Contrainte | Une commande n'est visible que par le client qui l'a passée et par la boutique qui l'a reçue. | Isolation des locataires (ENF-005) | `features/locataires.feature` | draft |\n| RG-009 | Contrainte | Une boutique dont l'abonnement est suspendu ne peut plus recevoir de nouvelles commandes. | Direction | `features/locataires.feature` | draft |"
+    },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Règles | RG-001, RG-002, RG-007 |", "with": "| Règles | RG-001, RG-002, RG-007, RG-009 |" },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Règles | RG-003, RG-004, RG-005 |", "with": "| Règles | RG-003, RG-004, RG-005, RG-008 |" },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Règles | — |", "with": "| Règles | RG-008 |" }
+  ]
+}

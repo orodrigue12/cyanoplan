@@ -1,0 +1,31 @@
+{
+  "label": "Application mobile",
+  "description": "Application mobile : usage hors ligne, notifications push et choix de la plateforme.",
+  "patches": [
+    {
+      "file": "docs/00-vision/vision.md",
+      "after": "| ENF-004 |",
+      "insert": "| ENF-005 | Hors ligne | Suivi de commande sans réseau | Dernier statut connu affiché avec sa date |\n| ENF-006 | Notifications | Changement de statut d'une commande | Notification push reçue en moins de 30 s |"
+    },
+    {
+      "file": "docs/02-regles-metier/regles.md",
+      "after": "| RG-007 |",
+      "insert": "| RG-008 | Déclenchement | Chaque changement de statut d'une commande envoie une notification push au client, s'il l'a autorisée. | Atelier clients | `features/notifications.feature` | draft |"
+    },
+    {
+      "file": "docs/03-uml/cas-utilisation.md",
+      "replace": "| Règles | — |",
+      "with": "| Règles | RG-008 |"
+    },
+    {
+      "file": "docs/03-uml/cas-utilisation.md",
+      "replace": "**Exigences spécifiques** : ENF-001.\n\n## UC-004",
+      "with": "**Exigences spécifiques** : ENF-001, ENF-005, ENF-006.\n\n## UC-004"
+    },
+    {
+      "file": "docs/07-ux-ui/parcours.md",
+      "replace": "| ECR-003 | Suivi de commande | PER-02 | UC-003 | à faire |",
+      "with": "| ECR-003 | Suivi de commande | PER-02 | UC-003 | `wireframes/ECR-003-suivi.puml` |"
+    }
+  ]
+}

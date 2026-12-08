@@ -59,21 +59,21 @@ struct Table {
     started: bool,
 }
 
-fn cells(line: &str) -> Vec<String> {
+pub(crate) fn cells(line: &str) -> Vec<String> {
     let t = line.trim();
     let t = t.strip_prefix('|').unwrap_or(t);
     let t = t.strip_suffix('|').unwrap_or(t);
     t.split('|').map(|c| c.trim().to_string()).collect()
 }
 
-fn is_separator(cells: &[String]) -> bool {
+pub(crate) fn is_separator(cells: &[String]) -> bool {
     cells
         .iter()
         .all(|c| !c.is_empty() && c.chars().all(|ch| matches!(ch, '-' | ':' | ' ')))
 }
 
 /// Column holding the title of a defined element.
-fn title_column(header: &[String]) -> usize {
+pub(crate) fn title_column(header: &[String]) -> usize {
     let wanted = ["énoncé", "objectif", "exigence", "écran", "événement", "titre", "nom"];
     header
         .iter()
@@ -210,12 +210,12 @@ pub fn extract(file: &DocFile, model: &mut Model) -> Format {
     Format::Markdown
 }
 
-fn heading_level(line: &str) -> Option<usize> {
+pub(crate) fn heading_level(line: &str) -> Option<usize> {
     let level = line.chars().take_while(|c| *c == '#').count();
     ((1..=6).contains(&level) && line[level..].starts_with([' ', '\t'])).then_some(level)
 }
 
-fn list_item(line: &str) -> Option<&str> {
+pub(crate) fn list_item(line: &str) -> Option<&str> {
     let rest = line.strip_prefix(['-', '*', '+'])?;
     rest.starts_with(' ').then(|| rest.trim_start())
 }

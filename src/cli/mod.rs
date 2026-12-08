@@ -1,10 +1,13 @@
 //! Command line: argument parsing and dispatch.
 
+mod add;
 mod check;
 mod graph;
 mod init;
+mod status;
 pub mod style;
 mod trace;
+mod validate;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -39,7 +42,11 @@ fn command() -> Command {
             sub("init")
                 .arg(dir())
                 .arg(Arg::new("name").long("name").value_name("NOM"))
-                .arg(Arg::new("force").long("force").action(ArgAction::SetTrue)),
+                .arg(Arg::new("profile").long("profile").value_name("PROFIL").value_parser(
+                    clap::builder::PossibleValuesParser::new(crate::templates::profiles().into_iter().map(|p| p.id)),
+                ))
+                .arg(Arg::new("force").long("force").action(ArgAction::SetTrue))
+                .arg(Arg::new("yes").long("yes").short('y').action(ArgAction::SetTrue)),
         )
         .subcommand(
             sub("check").arg(dir()).arg(
@@ -70,6 +77,33 @@ fn command() -> Command {
                         .value_parser(clap::value_parser!(PathBuf)),
                 ),
         )
+        .subcommand(
+            sub("add")
+                .arg(Arg::new("type").value_name("TYPE").required(true))
+                .arg(Arg::new("title").value_name("TITRE").required(true))
+                .arg(dir())
+                .arg(Arg::new("dry-run").long("dry-run").action(ArgAction::SetTrue)),
+        )
+        .subcommand(
+            sub("status").arg(dir()).arg(
+                Arg::new("format")
+                    .long("format")
+                    .value_parser(["text", "json"])
+                    .default_value("text"),
+            ),
+        )
+        .subcommand(
+            sub("validate")
+                .arg(Arg::new("layer").value_name("COUCHE").required(true))
+                .arg(dir())
+                .arg(
+                    Arg::new("to")
+                        .long("to")
+                        .value_parser(["draft", "review", "validated"])
+                        .default_value("validated"),
+                )
+                .arg(Arg::new("force").long("force").action(ArgAction::SetTrue)),
+        )
         .subcommand(Command::new("help"))
         .subcommand(Command::new("version"))
 }
@@ -78,7 +112,7 @@ fn command() -> Command {
 /// not be preceded by the banner.
 fn machine_output(matches: &ArgMatches) -> bool {
     match matches.subcommand() {
-        Some(("check", m)) => m.get_one::<String>("format").is_some_and(|f| f != "text"),
+        Some(("check" | "status", m)) => m.get_one::<String>("format").is_some_and(|f| f != "text"),
         Some(("graph", m)) => m.get_one::<PathBuf>("output").is_none(),
         _ => false,
     }
@@ -114,6 +148,9 @@ fn dispatch(matches: &ArgMatches, cat: &dyn Catalog, out: &mut dyn Write) -> u8 
         Some(("check", m)) => check::run(m, cat, out),
         Some(("trace", m)) => trace::run(m, cat, out),
         Some(("graph", m)) => graph::run(m, cat, out),
+        Some(("add", m)) => add::run(m, cat, out),
+        Some(("status", m)) => status::run(m, cat, out),
+        Some(("validate", m)) => validate::run(m, cat, out),
         Some(("version", _)) => 0,
         Some(("help", _)) => {
             let _ = writeln!(out, "{}", cat.help());

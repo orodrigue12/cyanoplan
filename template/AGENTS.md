@@ -32,7 +32,7 @@ Ces instructions s'appliquent à tout agent (Claude Code, Cursor, Copilot, Codex
 
 - Identifiants : `OBJ-01`, `PER-01`, `EXI-001`, `ENF-001`, `RG-001`, `UC-001`, `ENT-001`, `EVT-001`, `ECR-001`, `ADR-0001`.
 - Chaque fichier de conception commence par un en-tête indiquant ses identifiants et ses dépendances (`Réf. :`).
-- Un identifiant n'est jamais réutilisé ; un élément supprimé est marqué `[OBSOLÈTE]`.
+- Un identifiant n'est jamais réutilisé ; un élément supprimé est marqué `[OBSOLÈTE]`. Pour créer un élément avec l'identifiant libre suivant : `npx cyanoplan add rg "Titre"` (types : obj, per, exi, enf, rg, uc, ent, evt, ecr, adr).
 - Les diagrammes sont **toujours** en texte (PlantUML, Mermaid, LikeC4, DBML). Pas d'image seule.
 - Toute décision technique structurante produit un ADR dans `docs/04-architecture/adr/`.
 - Après chaque modification de conception, régénérer `docs/99-tracabilite/matrice.md` avec `npx cyanoplan trace` (le tableau ne se modifie pas à la main).
@@ -41,7 +41,7 @@ Ces instructions s'appliquent à tout agent (Claude Code, Cursor, Copilot, Codex
 
 1. Vision → 2. Domaine → 3. Règles métier → 4. UML → 5. Architecture → 6. Données & API → 7. UX/UI → 8. Revue (`npx cyanoplan check`)
 
-On peut revenir en arrière à tout moment, mais une étape ne se valide pas si la précédente contredit.
+On peut revenir en arrière à tout moment, mais une étape ne se valide pas si la précédente contredit. `npx cyanoplan status` montre l'avancement ; `npx cyanoplan validate <couche>` ne valide une couche que si elle est sans erreur ni avertissement et que les précédentes sont validées. Ne jamais valider une couche avec `--force` sans l'accord explicite de l'humain.
 
 ## Pendant l'implémentation
 

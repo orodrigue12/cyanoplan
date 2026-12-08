@@ -1,5 +1,6 @@
 //! Every use case is related to at least one screen (ECR), unless its sheet
-//! says it has none: `| Écrans | — (traitement automatique) |`.
+//! says it has none: `| Écrans | — (traitement automatique) |`. Projects
+//! without a `07-ux-ui` layer (an API, for example) have no screens.
 
 use super::Context;
 use crate::core::Finding;
@@ -9,6 +10,9 @@ use crate::model::ElementType;
 pub const ID: &str = "usecase-without-screen";
 
 pub fn run(ctx: &Context<'_>) -> Vec<Finding> {
+    if !ctx.config.has_layer("07-ux-ui") {
+        return Vec::new();
+    }
     ctx.model
         .elements_of(ElementType::UseCase)
         .into_iter()

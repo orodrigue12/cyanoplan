@@ -3,6 +3,7 @@
 //! The library holds everything the `cyanoplan` binary does, so that other
 //! front ends (MCP server, editor extension) can reuse it.
 
+pub mod add;
 pub mod checks;
 pub mod cli;
 pub mod core;
@@ -10,6 +11,7 @@ pub mod export;
 pub mod extract;
 pub mod i18n;
 pub mod model;
+pub mod status;
 pub mod templates;
 pub mod trace;
 

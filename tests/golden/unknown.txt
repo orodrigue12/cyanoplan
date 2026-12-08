@@ -4,13 +4,20 @@
   Commande inconnue : foo
 
   Usage :
-    cyanoplan init [dossier] [--name "Nom du projet"] [--force]
+    cyanoplan init [dossier] [--name "Nom du projet"] [--profile web|mobile|api|saas|entreprise] [--force] [--yes]
         Initialise la structure de conception dans le dossier (par défaut : dossier courant).
+        Sans --name ni --profile, les questions sont posées dans le terminal (--yes : valeurs par défaut).
     cyanoplan check [dossier] [--format text|json|sarif]
         Vérifie la complétude et la traçabilité de la conception.
     cyanoplan trace [dossier] [--check]
         Régénère la matrice de traçabilité (--check : vérifie seulement qu'elle est à jour).
     cyanoplan graph [dossier] [--format mermaid|json] [--output fichier]
         Exporte le graphe de traçabilité en Mermaid ou en JSON.
+    cyanoplan add <type> "Titre" [dossier] [--dry-run]
+        Ajoute un élément (obj, per, exi, enf, rg, uc, ent, evt, ecr, adr) avec l'identifiant libre suivant.
+    cyanoplan status [dossier] [--format text|json]
+        Affiche l'avancement de chaque couche et la couverture de la conception.
+    cyanoplan validate <couche> [dossier] [--to draft|review|validated] [--force]
+        Change le statut d'une couche ; la validation exige une couche sans erreur ni avertissement.
     cyanoplan help | version
 

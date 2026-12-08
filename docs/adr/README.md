@@ -14,3 +14,4 @@ Chaque dépendance du binaire est justifiée ici.
 | [ADR-0007](0007-tests-qualite.md) | Tests et qualité : `cargo test`, `tempfile`, rustfmt, clippy | accepté |
 | [ADR-0008](0008-distribution.md) | Distribution : binaires, crates.io et paquet npm | accepté |
 | [ADR-0009](0009-xml.md) | Lecture DMN et BPMN avec `quick-xml` | accepté |
+| [ADR-0010](0010-questions-interactives.md) | Questions interactives de `init` avec `dialoguer` | accepté |

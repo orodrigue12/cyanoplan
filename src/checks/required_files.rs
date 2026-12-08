@@ -1,4 +1,6 @@
-//! Every mandatory design file exists.
+//! Every mandatory design file exists. In a project created with a
+//! profile, files of a layer it does not declare in `cyanoplan.json` (for
+//! example `07-ux-ui` for an API) are not required.
 
 use super::Context;
 use crate::core::Finding;
@@ -28,9 +30,17 @@ pub const REQUIRED: &[&str] = &[
 pub fn run(ctx: &Context<'_>) -> Vec<Finding> {
     REQUIRED
         .iter()
+        .filter(|f| layer_of(f).is_none_or(|l| ctx.config.has_layer(l)))
         .filter(|f| !ctx.project.exists(f))
         .map(|f| Finding::new(ID, Message::MissingFile { path: (*f).to_string() }))
         .collect()
+}
+
+/// Layer folder of a design file: `docs/07-ux-ui/x` → `07-ux-ui`. The
+/// traceability folder `99-tracabilite` belongs to every project.
+pub fn layer_of(rel: &str) -> Option<&str> {
+    let layer = rel.strip_prefix("docs/")?.split('/').next()?;
+    (layer != "99-tracabilite" && rel.len() > 5 + layer.len()).then_some(layer)
 }
 
 #[cfg(test)]
@@ -52,5 +62,24 @@ mod tests {
         assert_eq!(out.len(), REQUIRED.len() - 1);
         assert_eq!(out[0], "Fichier manquant : cyanoplan.json");
         assert_eq!(out.last().unwrap(), "Fichier manquant : docs/99-tracabilite/matrice.md");
+    }
+
+    #[test]
+    fn files_of_undeclared_layers_are_not_required() {
+        let mut files: Vec<(&str, &str)> = REQUIRED
+            .iter()
+            .filter(|f| !f.contains("07-ux-ui"))
+            .map(|f| (*f, ""))
+            .collect();
+        files.retain(|(f, _)| *f != "cyanoplan.json");
+        files.push((
+            "cyanoplan.json",
+            r#"{"profile": "api", "layers": {"00-vision": "draft", "06-api": "draft"}}"#,
+        ));
+        let t = TestProject::new(&files);
+        assert!(t.run(run).is_empty());
+        assert_eq!(layer_of("docs/07-ux-ui/parcours.md"), Some("07-ux-ui"));
+        assert_eq!(layer_of("docs/99-tracabilite/matrice.md"), None);
+        assert_eq!(layer_of("AGENTS.md"), None);
     }
 }

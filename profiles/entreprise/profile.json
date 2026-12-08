@@ -1,0 +1,23 @@
+{
+  "label": "Système d'entreprise",
+  "description": "Application interne ou critique : habilitations par rôle, journal d'audit et conformité.",
+  "patches": [
+    {
+      "file": "docs/00-vision/vision.md",
+      "after": "| ENF-004 |",
+      "insert": "| ENF-005 | Traçabilité | Journal d'audit des actions sur les commandes | Conservé 5 ans, non modifiable |\n| ENF-006 | Habilitations | Accès selon le rôle de l'utilisateur | Droits revus chaque trimestre |"
+    },
+    {
+      "file": "docs/00-vision/glossaire.md",
+      "after": "| Validation |",
+      "insert": "| Rôle | Ensemble de droits attribué à un utilisateur (Client, Commerçant, Administrateur) | `Role` | profil, groupe |\n| Journal d'audit | Historique non modifiable des actions : qui, quoi, quand | `AuditLog` | historique, logs |"
+    },
+    {
+      "file": "docs/02-regles-metier/regles.md",
+      "after": "| RG-007 |",
+      "insert": "| RG-008 | Contrainte | Seul un utilisateur ayant le rôle Commerçant de la boutique peut accepter, refuser ou préparer ses commandes. | Politique de sécurité (ENF-006) | `features/habilitations.feature` | draft |\n| RG-009 | Déclenchement | Chaque changement de statut d'une commande est inscrit au journal d'audit avec son auteur, sa date, l'ancien et le nouveau statut. | Conformité (ENF-005) | `features/habilitations.feature` | draft |"
+    },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Règles | RG-003, RG-004, RG-005 |", "with": "| Règles | RG-003, RG-004, RG-005, RG-008, RG-009 |" },
+    { "file": "docs/03-uml/cas-utilisation.md", "replace": "| Règles | RG-006 |", "with": "| Règles | RG-006, RG-009 |" }
+  ]
+}
