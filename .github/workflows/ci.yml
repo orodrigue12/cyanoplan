@@ -32,7 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        rust: [stable, "1.85"]
+        rust: [stable, "1.86"]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
@@ -46,3 +46,4 @@ jobs:
         run: |
           ./target/release/cyanoplan init "$RUNNER_TEMP/demo" --name "Démo"
           ./target/release/cyanoplan check "$RUNNER_TEMP/demo"
+          ./target/release/cyanoplan trace "$RUNNER_TEMP/demo" --check

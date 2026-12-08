@@ -2,7 +2,7 @@ asyncapi: 3.0.0
 info:
   title: "{{PROJECT_NAME}} — Événements métier"
   version: 0.1.0
-  description: Contrat des événements publiés sur le bus. Réf. : 01-domaine/evenements.md
+  description: "Contrat des événements publiés sur le bus. Réf. : 01-domaine/evenements.md"
 channels:
   orders:
     address: orders.events

@@ -13,3 +13,4 @@ Chaque dépendance du binaire est justifiée ici.
 | [ADR-0006](0006-regex-unicode.md) | `regex` et `unicode-normalization` pour l'analyse du texte | accepté |
 | [ADR-0007](0007-tests-qualite.md) | Tests et qualité : `cargo test`, `tempfile`, rustfmt, clippy | accepté |
 | [ADR-0008](0008-distribution.md) | Distribution : binaires, crates.io et paquet npm | accepté |
+| [ADR-0009](0009-xml.md) | Lecture DMN et BPMN avec `quick-xml` | accepté |

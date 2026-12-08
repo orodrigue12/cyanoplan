@@ -38,6 +38,7 @@ BoundedContext CommandeContext implements CommandeDomain {
       def void accept();   // RG-003
       def void reject(String reason); // RG-004
       def void markReady(); // RG-005
+      def void expire();    // RG-006
     }
 
     ValueObject OrderId {
@@ -63,6 +64,8 @@ BoundedContext CommandeContext implements CommandeDomain {
     DomainEvent OrderSubmitted { - OrderId orderId }   // EVT-001
     DomainEvent OrderAccepted { - OrderId orderId }    // EVT-002
     DomainEvent OrderReady { - OrderId orderId }       // EVT-003
+    DomainEvent OrderRejected { - OrderId orderId String reason } // EVT-004
+    DomainEvent OrderExpired { - OrderId orderId }     // EVT-005
   }
 }
 

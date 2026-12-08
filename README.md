@@ -26,7 +26,7 @@ Tout est **traçable** : chaque élément porte un identifiant (`RG-001`, `UC-00
 Cyanoplan est un binaire unique, écrit en Rust, qui fonctionne hors ligne : le template est intégré au binaire.
 
 ```bash
-# Depuis le dépôt cloné (Rust 1.85 ou plus récent)
+# Depuis le dépôt cloné (Rust 1.86 ou plus récent)
 cargo run -- init ../mon-projet --name "Mon Projet"
 
 # Ou installé depuis les sources
@@ -40,8 +40,54 @@ npx cyanoplan init mon-projet --name "Mon Projet"
 Ensuite, dans le projet :
 
 ```bash
-cyanoplan check     # vérifie la complétude et la traçabilité de la conception
+cyanoplan check                    # vérifie la complétude et la traçabilité de la conception
+cyanoplan trace                    # régénère la matrice de traçabilité
+cyanoplan trace --check            # échoue si la matrice n'est pas à jour (utile en CI)
+cyanoplan graph > graphe.mmd       # graphe de traçabilité en Mermaid
+cyanoplan graph --format json      # le même graphe en JSON
+cyanoplan check --format sarif     # rapport SARIF 2.1.0 (GitHub code scanning)
 ```
+
+### Ce que vérifie `check`
+
+`check` lit tous les fichiers de `docs/` (Markdown, Gherkin, PlantUML, CML, DBML, DMN, BPMN, OpenAPI, AsyncAPI, JSON Schema), en tire un **graphe de traçabilité** (chaque élément est défini dans un seul fichier, sa source de vérité) puis applique ces vérifications :
+
+| Vérification | Niveau par défaut | Ce qui est signalé |
+|---|---|---|
+| `required-files` | erreur | Fichier de conception manquant |
+| `template-vars` | erreur | Variable `{{…}}` non remplacée |
+| `duplicate-id` | erreur | Identifiant défini deux fois |
+| `unknown-reference` | erreur | Identifiant cité mais défini nulle part |
+| `rule-without-spec` | avertissement | Règle sans scénario Gherkin ni table DMN |
+| `usecase-without-sheet` | avertissement | Cas d'utilisation sans fiche |
+| `usecase-without-behavior` | avertissement | Cas d'utilisation sans diagramme de séquence ni d'activité |
+| `usecase-without-screen` | avertissement | Cas d'utilisation sans écran (sauf « — » dans la fiche) |
+| `event-not-modeled` | avertissement | Événement absent du modèle de domaine ou d'AsyncAPI |
+| `status-mismatch` | avertissement | Statuts différents entre CML, PlantUML, DBML, OpenAPI, AsyncAPI et JSON Schema |
+| `forbidden-term` | avertissement | Synonyme interdit du glossaire employé |
+| `enf-without-adr` | avertissement | Exigence non fonctionnelle citée par aucun ADR |
+| `not-in-matrix` | avertissement | Règle ou cas d'utilisation absent de la matrice |
+| `matrix-outdated` | avertissement | Matrice différente de ce que produirait `cyanoplan trace` |
+| `screen-without-wireframe` | info | Écran sans wireframe |
+| `open-questions` | info | Questions ouvertes |
+| `layer-status` | info | Couches non validées |
+
+Chaque niveau se règle dans `cyanoplan.json` (`error`, `warning`, `info` ou `off`) :
+
+```json
+{
+  "checks": {
+    "forbidden-term": "error",
+    "screen-without-wireframe": "off"
+  }
+}
+```
+
+`check` sort avec le code 1 dès qu'il reste une erreur. Pour afficher les résultats dans GitHub, envoie le rapport SARIF à `github/codeql-action/upload-sarif`.
+
+### La matrice de traçabilité
+
+`cyanoplan trace` reconstruit le tableau de `docs/99-tracabilite/matrice.md` à partir des fiches de cas d'utilisation (lignes Exigences, Règles, Entités, Écrans), des scénarios Gherkin et des opérations OpenAPI. Seul le bloc entre `<!-- cyanoplan:matrice:début -->` et `<!-- cyanoplan:matrice:fin -->` est réécrit : tes notes autour sont conservées.
 
 Ouvre le projet dans VS Code ou Cursor : les extensions recommandées te sont proposées automatiquement (`.vscode/extensions.json`).
 
@@ -132,9 +178,8 @@ Les fichiers générés contiennent un **exemple fil rouge** (gestion de command
 - [x] Instructions agents (Claude Code, Cursor, AGENTS.md)
 - [x] CLI `init` et `check`
 - [x] CLI réécrite en Rust, testée sur Linux, macOS et Windows (v0.2.0)
-- [ ] Moteur de traçabilité : `check` sur un graphe, sorties JSON et SARIF, `cyanoplan graph`
+- [x] Moteur de traçabilité : `check` sur un graphe, sorties JSON et SARIF, `cyanoplan graph`, `cyanoplan trace` (v0.3.0)
 - [ ] `cyanoplan export` : site statique de la conception (diagrammes rendus)
-- [ ] `cyanoplan trace` : génération automatique de la matrice de traçabilité
 - [ ] Profils de projet (web, mobile, API, SaaS, entreprise), `init` interactif, `add`, `status`, `validate`
 - [ ] Serveur MCP Cyanoplan, `cyanoplan guard`, GitHub Action
 - [ ] Extension VS Code / Cursor

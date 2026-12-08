@@ -10,7 +10,7 @@ Merci de ton intérêt ! Les contributions sont bienvenues : nouveaux templates,
 
 ## Mettre en place l'environnement
 
-Il faut Rust 1.85 ou plus récent ([rustup](https://rustup.rs)).
+Il faut Rust 1.86 ou plus récent ([rustup](https://rustup.rs)).
 
 ```bash
 cargo build

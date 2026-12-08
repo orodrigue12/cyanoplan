@@ -1,0 +1,23 @@
+@startuml expirer-commandes
+' Réf. : UC-004, RG-006, EVT-005, ENT-001
+title UC-004 — Expirer les commandes non traitées
+autonumber
+
+participant "Horloge système" as Clock
+participant "API Commandes" as API
+participant "Order\n<<aggregate>>" as O
+database "Base de données" as DB
+queue "Bus d'événements" as Bus
+
+Clock -> API : déclenchement périodique
+activate API
+API -> DB : commandes SUBMITTED soumises depuis plus de 2 h (RG-006)
+DB --> API : liste des commandes
+loop pour chaque commande
+  API -> O : expire()
+  O -> O : statut SUBMITTED → CANCELLED (RG-006)
+  API -> DB : save(order)
+  API -> Bus : publish OrderExpired (EVT-005)
+end
+deactivate API
+@enduml

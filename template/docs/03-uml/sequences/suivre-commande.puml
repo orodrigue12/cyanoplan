@@ -1,0 +1,25 @@
+@startuml suivre-commande
+' Réf. : UC-003, ENT-001, ECR-003
+title UC-003 — Suivre une commande
+autonumber
+
+actor "Client" as C
+participant "App mobile" as App
+participant "API Commandes" as API
+database "Base de données" as DB
+
+C -> App : Ouvrir le suivi de la commande
+App -> API : GET /orders/{orderId}
+activate API
+API -> DB : findById(orderId)
+alt commande trouvée
+  DB --> API : Order
+  API --> App : 200 OK {status, total, rejectReason}
+  App --> C : Statut courant de la commande
+else commande introuvable
+  DB --> API : aucune
+  API --> App : 404 Not Found
+  App --> C : Message « Commande introuvable »
+end
+deactivate API
+@enduml

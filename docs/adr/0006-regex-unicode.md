@@ -15,4 +15,4 @@ Les vérifications repèrent des identifiants (`RG-001`, `@RG-001`, `## UC-001`)
 ## Conséquences
 
 - ✅ Mêmes résultats que la v0.1.0 (vérifié par les tests d'intégration).
-- 🔁 Phase 2 : des analyseurs dédiés par format remplaceront une partie des expressions régulières.
+- 🔁 Phase 2 : des analyseurs dédiés par format (YAML, JSON, XML avec ADR-0009) remplacent une partie des expressions régulières.

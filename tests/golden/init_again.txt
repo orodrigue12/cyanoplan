@@ -2,7 +2,7 @@
   ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
 
   ✔ 0 fichiers de conception créés dans {TARGET}
-  ↷ 43 fichiers existants conservés (utilise --force pour écraser) :
+  ↷ 48 fichiers existants conservés (utilise --force pour écraser) :
       .claude/commands/cyano-architecture.md
       .claude/commands/cyano-data-api.md
       .claude/commands/cyano-domain.md
@@ -32,9 +32,14 @@
       docs/03-uml/cas-utilisation.puml
       docs/03-uml/classes.puml
       docs/03-uml/etats/commande.puml
+      docs/03-uml/sequences/expirer-commandes.puml
       docs/03-uml/sequences/passer-commande.puml
+      docs/03-uml/sequences/suivre-commande.puml
       docs/04-architecture/adr/0000-modele.md
       docs/04-architecture/adr/0001-conception-avant-implementation.md
+      docs/04-architecture/adr/0002-pile-technique.md
+      docs/04-architecture/adr/0003-base-de-donnees.md
+      docs/04-architecture/adr/0004-accessibilite.md
       docs/04-architecture/model.c4
       docs/05-donnees/schema.dbml
       docs/05-donnees/schemas/order.schema.json

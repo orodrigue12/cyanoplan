@@ -1,8 +1,10 @@
 //! Command line: argument parsing and dispatch.
 
 mod check;
+mod graph;
 mod init;
 pub mod style;
+mod trace;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -20,6 +22,7 @@ fn command() -> Command {
             .value_name("DOSSIER")
             .value_parser(clap::value_parser!(PathBuf))
     };
+    let sub = |name: &'static str| Command::new(name).disable_help_flag(true);
     Command::new("cyanoplan")
         .disable_help_flag(true)
         .disable_version_flag(true)
@@ -33,15 +36,52 @@ fn command() -> Command {
                 .action(ArgAction::SetTrue),
         )
         .subcommand(
-            Command::new("init")
-                .disable_help_flag(true)
+            sub("init")
                 .arg(dir())
                 .arg(Arg::new("name").long("name").value_name("NOM"))
                 .arg(Arg::new("force").long("force").action(ArgAction::SetTrue)),
         )
-        .subcommand(Command::new("check").disable_help_flag(true).arg(dir()))
+        .subcommand(
+            sub("check").arg(dir()).arg(
+                Arg::new("format")
+                    .long("format")
+                    .value_parser(["text", "json", "sarif"])
+                    .default_value("text"),
+            ),
+        )
+        .subcommand(
+            sub("trace")
+                .arg(dir())
+                .arg(Arg::new("check").long("check").action(ArgAction::SetTrue)),
+        )
+        .subcommand(
+            sub("graph")
+                .arg(dir())
+                .arg(
+                    Arg::new("format")
+                        .long("format")
+                        .value_parser(["mermaid", "json"])
+                        .default_value("mermaid"),
+                )
+                .arg(
+                    Arg::new("output")
+                        .long("output")
+                        .short('o')
+                        .value_parser(clap::value_parser!(PathBuf)),
+                ),
+        )
         .subcommand(Command::new("help"))
         .subcommand(Command::new("version"))
+}
+
+/// Whether a command writes machine-readable output on stdout, which must
+/// not be preceded by the banner.
+fn machine_output(matches: &ArgMatches) -> bool {
+    match matches.subcommand() {
+        Some(("check", m)) => m.get_one::<String>("format").is_some_and(|f| f != "text"),
+        Some(("graph", m)) => m.get_one::<PathBuf>("output").is_none(),
+        _ => false,
+    }
 }
 
 /// Runs the command line and returns the process exit code.
@@ -52,9 +92,12 @@ where
 {
     let cat = catalog(Lang::default());
     let p = Painter;
-    // Output errors (closed pipe…) are not worth a crash: ignore them.
-    let _ = writeln!(out, "{}", banner(cat));
-    match command().try_get_matches_from(args) {
+    let parsed = command().try_get_matches_from(args);
+    if !parsed.as_ref().is_ok_and(machine_output) {
+        // Output errors (closed pipe…) are not worth a crash: ignore them.
+        let _ = writeln!(out, "{}", banner(cat));
+    }
+    match parsed {
         Ok(matches) => dispatch(&matches, cat, out),
         Err(err) => {
             let _ = writeln!(out, "{}\n", p.red(&format!("  {}", argument_error(&err, cat))));
@@ -69,6 +112,8 @@ fn dispatch(matches: &ArgMatches, cat: &dyn Catalog, out: &mut dyn Write) -> u8 
     match matches.subcommand() {
         Some(("init", m)) => init::run(m, cat, out),
         Some(("check", m)) => check::run(m, cat, out),
+        Some(("trace", m)) => trace::run(m, cat, out),
+        Some(("graph", m)) => graph::run(m, cat, out),
         Some(("version", _)) => 0,
         Some(("help", _)) => {
             let _ = writeln!(out, "{}", cat.help());

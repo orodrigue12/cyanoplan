@@ -8,12 +8,20 @@ use super::style::Painter;
 use super::target_dir;
 use crate::checks::{Report, run_all};
 use crate::core::{Project, Severity};
+use crate::export::report::{to_json, to_sarif};
 use crate::i18n::Catalog;
 
 pub fn run(m: &ArgMatches, cat: &dyn Catalog, out: &mut dyn Write) -> u8 {
     let project = Project::load(&target_dir(m));
     let report = run_all(&project);
-    print(&report, cat, out)
+    let format = m.get_one::<String>("format").map_or("text", String::as_str);
+    let json = match format {
+        "json" => to_json(&report, cat),
+        "sarif" => to_sarif(&report, cat),
+        _ => return print(&report, cat, out),
+    };
+    let _ = writeln!(out, "{}", serde_json::to_string_pretty(&json).unwrap_or_default());
+    u8::from(report.count(Severity::Error) > 0)
 }
 
 /// Prints the report and returns the exit code (1 if there is an error).

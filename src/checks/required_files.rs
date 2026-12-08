@@ -1,6 +1,7 @@
 //! Every mandatory design file exists.
 
-use crate::core::{Finding, Project};
+use super::Context;
+use crate::core::Finding;
 use crate::i18n::Message;
 
 pub const ID: &str = "required-files";
@@ -24,30 +25,30 @@ pub const REQUIRED: &[&str] = &[
     "docs/99-tracabilite/matrice.md",
 ];
 
-pub fn run(p: &Project) -> Vec<Finding> {
+pub fn run(ctx: &Context<'_>) -> Vec<Finding> {
     REQUIRED
         .iter()
-        .filter(|f| !p.exists(f))
-        .map(|f| Finding::error(ID, Message::MissingFile { path: (*f).to_string() }))
+        .filter(|f| !ctx.project.exists(f))
+        .map(|f| Finding::new(ID, Message::MissingFile { path: (*f).to_string() }))
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::test_support::{TestProject, texts};
+    use crate::checks::test_support::TestProject;
 
     #[test]
     fn all_present() {
         let files: Vec<(&str, &str)> = REQUIRED.iter().map(|f| (*f, "")).collect();
         let t = TestProject::new(&files);
-        assert!(run(&t.load()).is_empty());
+        assert!(t.run(run).is_empty());
     }
 
     #[test]
     fn reports_missing_in_order() {
         let t = TestProject::new(&[("AGENTS.md", "")]);
-        let out = texts(&run(&t.load()));
+        let out = t.texts(run);
         assert_eq!(out.len(), REQUIRED.len() - 1);
         assert_eq!(out[0], "Fichier manquant : cyanoplan.json");
         assert_eq!(out.last().unwrap(), "Fichier manquant : docs/99-tracabilite/matrice.md");

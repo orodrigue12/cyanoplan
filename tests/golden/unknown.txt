@@ -6,7 +6,11 @@
   Usage :
     cyanoplan init [dossier] [--name "Nom du projet"] [--force]
         Initialise la structure de conception dans le dossier (par défaut : dossier courant).
-    cyanoplan check [dossier]
+    cyanoplan check [dossier] [--format text|json|sarif]
         Vérifie la complétude et la traçabilité de la conception.
+    cyanoplan trace [dossier] [--check]
+        Régénère la matrice de traçabilité (--check : vérifie seulement qu'elle est à jour).
+    cyanoplan graph [dossier] [--format mermaid|json] [--output fichier]
+        Exporte le graphe de traçabilité en Mermaid ou en JSON.
     cyanoplan help | version
 

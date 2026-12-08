@@ -35,7 +35,7 @@ Ces instructions s'appliquent à tout agent (Claude Code, Cursor, Copilot, Codex
 - Un identifiant n'est jamais réutilisé ; un élément supprimé est marqué `[OBSOLÈTE]`.
 - Les diagrammes sont **toujours** en texte (PlantUML, Mermaid, LikeC4, DBML). Pas d'image seule.
 - Toute décision technique structurante produit un ADR dans `docs/04-architecture/adr/`.
-- Après chaque modification de conception, mettre à jour `docs/99-tracabilite/matrice.md`.
+- Après chaque modification de conception, régénérer `docs/99-tracabilite/matrice.md` avec `npx cyanoplan trace` (le tableau ne se modifie pas à la main).
 
 ## Ordre de conception
 

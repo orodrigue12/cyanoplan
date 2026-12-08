@@ -6,8 +6,12 @@
 pub mod checks;
 pub mod cli;
 pub mod core;
+pub mod export;
+pub mod extract;
 pub mod i18n;
+pub mod model;
 pub mod templates;
+pub mod trace;
 
 /// Version of the crate, shown in the banner.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

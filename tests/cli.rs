@@ -1,5 +1,9 @@
 //! End-to-end tests: run the `cyanoplan` binary and compare its output with
-//! the output of the JavaScript v0.1.0 CLI, recorded in `tests/golden/`.
+//! the outputs recorded in `tests/golden/` (first recorded from the
+//! JavaScript v0.1.0 CLI, then updated on purpose at each version).
+//!
+//! `UPDATE_GOLDEN=1 cargo test --test cli` rewrites the golden files from the
+//! current output; review the diff before committing it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -40,6 +44,16 @@ fn golden(name: &str, target: Option<&Path>) -> String {
 
 fn assert_golden(name: &str, args: &[&str], target: Option<&Path>, code: i32) {
     let (out, status) = run(args);
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        let mut text = out.replace(env!("CARGO_PKG_VERSION"), "{VERSION}");
+        if let Some(t) = target {
+            text = text.replace(&t.display().to_string(), "{TARGET}");
+        }
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/golden")
+            .join(format!("{name}.txt"));
+        fs::write(path, text).unwrap();
+    }
     assert_eq!(out, golden(name, target), "output of {args:?}");
     assert_eq!(status, code, "exit code of {args:?}");
 }
@@ -62,7 +76,7 @@ fn edit(root: &Path, rel: &str, f: impl FnOnce(String) -> String) {
 }
 
 #[test]
-fn init_then_check_matches_v0_1_0() {
+fn init_then_check() {
     let (_d, root) = temp();
     let p1 = root.join("p1");
     assert_golden("init_fresh", &["init", s(&p1), "--name", "Épicerie Démo"], Some(&p1), 0);
@@ -76,13 +90,13 @@ fn init_then_check_matches_v0_1_0() {
 }
 
 #[test]
-fn check_without_design_matches_v0_1_0() {
+fn check_without_design() {
     let (_d, root) = temp();
     assert_golden("check_empty", &["check", s(&root.join("missing"))], None, 1);
     assert_golden("check_nodocs", &["check", s(&root)], None, 1);
 }
 
-/// Same broken project as the one used to record the v0.1.0 output.
+/// The broken project used to record the v0.1.0 output, kept since.
 fn broken_project(root: &Path) {
     run(&["init", s(root), "--name", "X"]);
     edit(root, "docs/02-regles-metier/features/commande.feature", |t| {
@@ -110,7 +124,7 @@ fn broken_project(root: &Path) {
 }
 
 #[test]
-fn check_broken_project_matches_v0_1_0() {
+fn check_broken_project() {
     let (_d, root) = temp();
     let p2 = root.join("p2");
     broken_project(&p2);
@@ -118,7 +132,7 @@ fn check_broken_project_matches_v0_1_0() {
 }
 
 #[test]
-fn check_invalid_config_matches_v0_1_0_except_parser_message() {
+fn check_invalid_config_except_parser_message() {
     let (_d, root) = temp();
     let p3 = root.join("p3");
     broken_project(&p3);
@@ -139,7 +153,7 @@ fn check_invalid_config_matches_v0_1_0_except_parser_message() {
 }
 
 #[test]
-fn help_version_and_unknown_command_match_v0_1_0() {
+fn help_version_and_unknown_command() {
     assert_golden("noargs", &[], None, 0);
     for args in [&["help"][..], &["--help"], &["-h"]] {
         assert_golden("help", args, None, 0);
@@ -156,4 +170,117 @@ fn invalid_arguments_are_reported_in_french() {
     assert_eq!(code, 1);
     assert!(out.contains("Argument inattendu : --nope"), "{out}");
     assert!(out.contains("Usage :"));
+}
+
+fn fresh(root: &Path) -> PathBuf {
+    let p = root.join("p");
+    run(&["init", s(&p), "--name", "X"]);
+    p
+}
+
+#[test]
+fn trace_rewrites_only_the_marked_block() {
+    let (_d, root) = temp();
+    let p = fresh(&root);
+    let (out, code) = run(&["trace", s(&p), "--check"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("à jour"), "{out}");
+
+    let matrix = p.join("docs/99-tracabilite/matrice.md");
+    let original = fs::read_to_string(&matrix).unwrap();
+    edit(&p, "docs/99-tracabilite/matrice.md", |t| {
+        t.replacen("| EXI-001", "| EXI-009", 1) + "\nNote ajoutée à la main.\n"
+    });
+    let (out, code) = run(&["trace", s(&p), "--check"]);
+    assert_eq!(code, 1, "{out}");
+    let (_, code) = run(&["check", s(&p)]);
+    assert_eq!(code, 0, "an outdated matrix is a warning");
+
+    let (out, code) = run(&["trace", s(&p)]);
+    assert_eq!(code, 0, "{out}");
+    let text = fs::read_to_string(&matrix).unwrap();
+    assert_eq!(text, original + "\nNote ajoutée à la main.\n");
+    assert_eq!(run(&["trace", s(&p), "--check"]).1, 0);
+}
+
+#[test]
+fn graph_exports_mermaid_and_json() {
+    let (_d, root) = temp();
+    let p = fresh(&root);
+    let (out, code) = run(&["graph", s(&p)]);
+    assert_eq!(code, 0);
+    assert!(out.starts_with("flowchart LR\n"), "{out}");
+    assert!(out.contains("UC_001"), "{out}");
+
+    let (out, code) = run(&["graph", s(&p), "--format", "json"]);
+    assert_eq!(code, 0);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let elements = v["elements"].as_array().unwrap();
+    assert!(elements.iter().any(|e| e["id"] == "RG-007"));
+    assert!(!v["links"].as_array().unwrap().is_empty());
+
+    let file = root.join("graphe.mmd");
+    let (out, code) = run(&["graph", s(&p), "--output", s(&file)]);
+    assert_eq!(code, 0);
+    assert!(out.contains("graphe.mmd"), "{out}");
+    assert!(fs::read_to_string(file).unwrap().starts_with("flowchart LR"));
+}
+
+#[test]
+fn check_reports_in_json_and_sarif() {
+    let (_d, root) = temp();
+    let p = root.join("p2");
+    broken_project(&p);
+
+    let (out, code) = run(&["check", s(&p), "--format", "json"]);
+    assert_eq!(code, 1);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let findings = v["findings"].as_array().unwrap();
+    assert!(
+        findings
+            .iter()
+            .any(|f| f["check"] == "unknown-reference" && f["severity"] == "error")
+    );
+    assert!(findings.iter().any(|f| f["file"] == "docs/02-regles-metier/regles.md"));
+
+    let (out, code) = run(&["check", s(&p), "--format", "sarif"]);
+    assert_eq!(code, 1);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["version"], "2.1.0");
+    let run0 = &v["runs"][0];
+    assert_eq!(run0["tool"]["driver"]["name"], "cyanoplan");
+    let results = run0["results"].as_array().unwrap();
+    assert_eq!(results.len(), findings.len());
+    assert!(
+        results
+            .iter()
+            .all(|r| r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"].is_string())
+    );
+}
+
+#[test]
+fn severities_come_from_the_configuration() {
+    let (_d, root) = temp();
+    let p = root.join("p2");
+    broken_project(&p);
+    fs::write(
+        p.join("cyanoplan.json"),
+        r#"{ "checks": { "unknown-reference": "off", "required-files": "warning", "template-vars": "off", "duplicate-id": "error" } }"#,
+    )
+    .unwrap();
+    let (out, code) = run(&["check", s(&p)]);
+    assert!(!out.contains("n'est défini nulle part"), "{out}");
+    assert!(!out.contains("RG-099"), "{out}");
+    assert!(out.contains("⚠ Fichier manquant"), "{out}");
+    assert_eq!(code, 0, "no error left: {out}");
+
+    fs::write(
+        p.join("cyanoplan.json"),
+        r#"{ "checks": { "nope": "error", "duplicate-id": "fatal" } }"#,
+    )
+    .unwrap();
+    let (out, code) = run(&["check", s(&p)]);
+    assert_eq!(code, 1);
+    assert!(out.contains("nope"), "{out}");
+    assert!(out.contains("fatal"), "{out}");
 }

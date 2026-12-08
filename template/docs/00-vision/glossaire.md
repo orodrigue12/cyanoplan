@@ -10,7 +10,7 @@
 | Panier | Sélection de produits non encore soumise. Devient une Commande à la soumission | `Cart` | commande brouillon |
 | Boutique | Point de vente géré par un commerçant | `Shop` | magasin, store |
 | Validation | Acceptation explicite d'une commande soumise par le commerçant | `accept()` | confirmation |
-| Statut de commande | Étape du cycle de vie d'une commande (voir `03-uml/etats/commande.puml`) | `OrderStatus` | état |
+| Statut de commande | Étape du cycle de vie d'une commande (voir `03-uml/etats/commande.puml`) | `OrderStatus` | état de commande |
 
 ## Questions ouvertes
 

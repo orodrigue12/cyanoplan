@@ -5,15 +5,27 @@
 
   ✖ Fichier manquant : docs/05-donnees/schema.dbml
   ✖ Variable non remplacée {{OOPS}} dans docs/00-vision/extra.md
+  ✖ UC-002 est cité dans docs/02-regles-metier/features/commande.feature:2 mais n'est défini nulle part
   ✖ RG-099 est testée dans docs/02-regles-metier/features/commande.feature mais absente de regles.md
+  ✖ UC-002 est cité dans docs/02-regles-metier/processus/traitement-commande.bpmn:2 mais n'est défini nulle part
+  ✖ UC-002 est cité dans docs/03-uml/activites/traiter-commande.puml:2 mais n'est défini nulle part
+  ✖ UC-002 est cité dans docs/04-architecture/adr/0002-pile-technique.md:6 mais n'est défini nulle part
+  ✖ UC-002 est cité dans docs/04-architecture/model.c4:44 mais n'est défini nulle part
+  ✖ UC-002 est cité dans docs/06-api/openapi.yaml:7 mais n'est défini nulle part
+  ✖ UC-002 est cité dans docs/07-ux-ui/parcours.md:38 mais n'est défini nulle part
+  ✖ UC-002 est cité dans docs/99-tracabilite/matrice.md:10 mais n'est défini nulle part
+  ✖ UC-04 est cité dans docs/99-tracabilite/matrice.md:12 mais n'est défini nulle part
   ⚠ RG-008 n'a pas de spécification exécutable (scénario Gherkin @RG-008 ou table DMN)
-  ⚠ RG-008 n'apparaît pas dans la matrice de traçabilité
   ⚠ UC-002 est dans le diagramme mais n'a pas de fiche dans cas-utilisation.md
-  ⚠ UC-004 n'apparaît pas dans la matrice de traçabilité
+  ⚠ UC-02 n'a ni diagramme de séquence ni diagramme d'activité (03-uml/sequences/ ou 03-uml/activites/)
   ⚠ EVT-003 n'a pas de message dans asyncapi.yaml
+  ⚠ RG-008 n'apparaît pas dans la matrice de traçabilité
+  ⚠ UC-02 n'apparaît pas dans la matrice de traçabilité
+  ⚠ UC-004 n'apparaît pas dans la matrice de traçabilité
+  ⚠ La matrice de traçabilité n'est pas à jour : lance « cyanoplan trace »
   ℹ Écrans sans wireframe : ECR-003, ECR-004, ECR-005
   ℹ 1 question(s) ouverte(s) à résoudre
   ℹ Couches non validées : 01-domaine (3)
 
-  3 erreur(s), 5 avertissement(s) — conception incomplète.
+  12 erreur(s), 8 avertissement(s) — conception incomplète.
 

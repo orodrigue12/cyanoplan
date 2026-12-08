@@ -13,4 +13,4 @@ Tu es analyste métier. Étape **Règles métier** de Cyanoplan. Cible : $ARGUME
    - décisions multi-critères → table DMN dans `decisions/` (hit policy explicite, couverture complète des combinaisons) ;
    - processus avec plusieurs acteurs ou délais → BPMN dans `processus/`.
 5. Toute règle ambiguë : formule ta meilleure hypothèse ET une question ouverte. N'invente jamais une valeur métier (seuil, délai, montant) sans la marquer `[À CONFIRMER]`.
-6. Mets à jour la matrice de traçabilité et `cyanoplan.json`.
+6. Régénère la matrice avec `npx cyanoplan trace` et mets à jour `cyanoplan.json`.

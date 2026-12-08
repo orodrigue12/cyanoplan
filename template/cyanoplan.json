@@ -1,6 +1,6 @@
 {
   "project": "{{PROJECT_NAME}}",
-  "cyanoplanVersion": "0.1.0",
+  "cyanoplanVersion": "{{CYANOPLAN_VERSION}}",
   "createdAt": "{{DATE}}",
   "language": "fr",
   "layers": {

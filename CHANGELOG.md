@@ -6,6 +6,26 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+## [0.3.0] — 2026-12-08
+
+### Ajouté
+
+- **Moteur de traçabilité** : `check` construit un graphe à partir de tous les fichiers de `docs/`, avec un lecteur par format (Markdown, Gherkin, PlantUML, CML, DBML, DMN, BPMN, OpenAPI, AsyncAPI, JSON Schema). Chaque type d'élément a une seule source de vérité ; les plages `RG-001 à RG-006` sont développées.
+- 18 vérifications, chacune avec un identifiant et un niveau réglable dans `cyanoplan.json` (`"checks": { "forbidden-term": "error" }`). Nouvelles : `duplicate-id`, `unknown-reference`, `usecase-without-behavior`, `usecase-without-screen`, `status-mismatch`, `forbidden-term`, `enf-without-adr`, `matrix-outdated`, `config`.
+- `check --format json` et `check --format sarif` (SARIF 2.1.0, pour GitHub code scanning).
+- `cyanoplan trace` régénère la matrice de traçabilité entre deux marqueurs, sans toucher aux notes autour ; `trace --check` échoue si elle n'est pas à jour.
+- `cyanoplan graph` exporte le graphe en Mermaid (par défaut) ou en JSON, sur la sortie standard ou dans un fichier (`--output`).
+- Template : fiches complètes pour les 4 cas d'utilisation, séquences `suivre-commande` et `expirer-commandes`, ADR-0002 à ADR-0004 qui couvrent les exigences non fonctionnelles, événements EVT-004 et EVT-005 dans la carte de contexte, matrice générée par `trace`, `cyanoplanVersion` dans `cyanoplan.json`.
+- ADR-0009 : `quick-xml` pour lire DMN et BPMN.
+
+### Modifié
+
+- Les messages existants de `check` sont conservés. Les vérifications plus précises en ajoutent d'autres : un projet qui passait en v0.2.0 peut donc recevoir de nouveaux avertissements.
+- Version minimale de Rust : 1.86 (au lieu de 1.85), exigée par `quick-xml`.
+- Une ligne de tableau ajoutée sans en-tête (par exemple à la fin de `regles.md`) définit quand même son élément.
+- Template : le synonyme interdit « état » devient « état de commande » dans le glossaire, et la description d'`asyncapi.yaml` est mise entre guillemets (elle n'était pas du YAML valide).
+- Les agents (`AGENTS.md`, `.cursor/rules/`, `/cyano-review`, `/cyano-rules`) régénèrent la matrice avec `cyanoplan trace` au lieu de l'éditer à la main.
+
 ## [0.2.0] — 2026-12-08
 
 ### Modifié
@@ -37,6 +57,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Instructions pour les agents : `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, commandes `/cyano-*`.
 - CLI Node.js `init` et `check`.
 
-[Non publié]: https://github.com/orodrigue12/cyanoplan/compare/v0.2.0...HEAD
+[Non publié]: https://github.com/orodrigue12/cyanoplan/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/orodrigue12/cyanoplan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/orodrigue12/cyanoplan/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/orodrigue12/cyanoplan/releases/tag/v0.1.0
