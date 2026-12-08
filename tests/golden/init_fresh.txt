@@ -1,0 +1,14 @@
+
+  ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
+
+  ✔ 43 fichiers de conception créés dans {TARGET}
+
+  Prochaines étapes :
+    1. Ouvre le projet dans VS Code ou Cursor et installe les extensions recommandées.
+    2. Dans Claude Code, lance /cyano-vision avec la description de ton idée.
+    3. Enchaîne /cyano-domain, /cyano-rules, /cyano-uml, /cyano-architecture,
+       /cyano-data-api, /cyano-ux, puis /cyano-review.
+    4. Vérifie à tout moment avec npx cyanoplan check.
+
+  Les fichiers contiennent un exemple fil rouge (gestion de commandes) à remplacer par ton domaine.
+

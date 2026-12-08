@@ -1,0 +1,15 @@
+# Décisions d'architecture du dépôt Cyanoplan
+
+Ces ADR concernent l'outil Cyanoplan lui-même (et non les projets qu'il génère).
+Chaque dépendance du binaire est justifiée ici.
+
+| ADR | Décision | Statut |
+|---|---|---|
+| [ADR-0001](0001-rust.md) | Réécrire la CLI en Rust | accepté |
+| [ADR-0002](0002-clap.md) | Analyse des arguments avec `clap` | accepté |
+| [ADR-0003](0003-couleurs.md) | Couleurs avec `anstream` et `anstyle` | accepté |
+| [ADR-0004](0004-json-yaml.md) | JSON avec `serde_json`, YAML avec `serde_yaml_ng` | accepté |
+| [ADR-0005](0005-template-integre.md) | Template intégré au binaire avec `include_dir` | accepté |
+| [ADR-0006](0006-regex-unicode.md) | `regex` et `unicode-normalization` pour l'analyse du texte | accepté |
+| [ADR-0007](0007-tests-qualite.md) | Tests et qualité : `cargo test`, `tempfile`, rustfmt, clippy | accepté |
+| [ADR-0008](0008-distribution.md) | Distribution : binaires, crates.io et paquet npm | accepté |

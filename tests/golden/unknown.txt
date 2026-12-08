@@ -1,0 +1,12 @@
+
+  ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
+
+  Commande inconnue : foo
+
+  Usage :
+    cyanoplan init [dossier] [--name "Nom du projet"] [--force]
+        Initialise la structure de conception dans le dossier (par défaut : dossier courant).
+    cyanoplan check [dossier]
+        Vérifie la complétude et la traçabilité de la conception.
+    cyanoplan help | version
+

@@ -1,0 +1,3 @@
+
+  ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
+

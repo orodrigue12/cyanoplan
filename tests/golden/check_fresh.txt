@@ -1,0 +1,11 @@
+
+  ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
+
+  7 règles · 4 cas d'utilisation · 5 événements · 5 écrans
+
+  ℹ Écrans sans wireframe : ECR-003, ECR-004, ECR-005
+  ℹ 1 question(s) ouverte(s) à résoudre
+  ℹ Couches non validées : 00-vision (draft), 01-domaine (draft), 02-regles-metier (draft), 03-uml (draft), 04-architecture (draft), 05-donnees (draft), 06-api (draft), 07-ux-ui (draft)
+
+  ✔ Conception cohérente et traçable.
+

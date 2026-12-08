@@ -23,18 +23,24 @@ Tout est **traçable** : chaque élément porte un identifiant (`RG-001`, `UC-00
 
 ## Démarrage rapide
 
-```bash
-# Depuis le dépôt cloné
-node bin/cyanoplan.js init ../mon-projet --name "Mon Projet"
+Cyanoplan est un binaire unique, écrit en Rust, qui fonctionne hors ligne : le template est intégré au binaire.
 
-# (après publication sur npm)
+```bash
+# Depuis le dépôt cloné (Rust 1.85 ou plus récent)
+cargo run -- init ../mon-projet --name "Mon Projet"
+
+# Ou installé depuis les sources
+cargo install --path .
+cyanoplan init mon-projet --name "Mon Projet"
+
+# (après publication) via npm, crates.io ou les binaires de GitHub Releases
 npx cyanoplan init mon-projet --name "Mon Projet"
 ```
 
 Ensuite, dans le projet :
 
 ```bash
-npx cyanoplan check     # vérifie la complétude et la traçabilité de la conception
+cyanoplan check     # vérifie la complétude et la traçabilité de la conception
 ```
 
 Ouvre le projet dans VS Code ou Cursor : les extensions recommandées te sont proposées automatiquement (`.vscode/extensions.json`).
@@ -125,14 +131,24 @@ Les fichiers générés contiennent un **exemple fil rouge** (gestion de command
 - [x] Templates des 8 couches de conception
 - [x] Instructions agents (Claude Code, Cursor, AGENTS.md)
 - [x] CLI `init` et `check`
+- [x] CLI réécrite en Rust, testée sur Linux, macOS et Windows (v0.2.0)
+- [ ] Moteur de traçabilité : `check` sur un graphe, sorties JSON et SARIF, `cyanoplan graph`
 - [ ] `cyanoplan export` : site statique de la conception (diagrammes rendus)
 - [ ] `cyanoplan trace` : génération automatique de la matrice de traçabilité
-- [ ] Profils de projet (web, mobile, API, SaaS multi-tenant)
-- [ ] Serveur MCP Cyanoplan
+- [ ] Profils de projet (web, mobile, API, SaaS, entreprise), `init` interactif, `add`, `status`, `validate`
+- [ ] Serveur MCP Cyanoplan, `cyanoplan guard`, GitHub Action
+- [ ] Extension VS Code / Cursor
+- [ ] Site de documentation et version 1.0
 
 ## Contribuer
 
-Les contributions sont bienvenues : nouveaux templates, profils de projet, traductions. Ouvre une issue pour en discuter.
+Les contributions sont bienvenues : nouveaux templates, profils de projet, vérifications, traductions. Lis le [guide de contribution](CONTRIBUTING.md) et ouvre une issue pour en discuter.
+
+```bash
+cargo fmt --all && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+Les choix techniques du dépôt sont tracés dans [`docs/adr/`](docs/adr/README.md) ; l'historique des versions dans le [CHANGELOG](CHANGELOG.md).
 
 ## Licence
 

@@ -1,0 +1,21 @@
+
+  ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
+
+  ✖ Fichier manquant : AGENTS.md
+  ✖ Fichier manquant : cyanoplan.json
+  ✖ Fichier manquant : docs/00-vision/vision.md
+  ✖ Fichier manquant : docs/00-vision/personas.md
+  ✖ Fichier manquant : docs/00-vision/glossaire.md
+  ✖ Fichier manquant : docs/01-domaine/context-map.cml
+  ✖ Fichier manquant : docs/01-domaine/evenements.md
+  ✖ Fichier manquant : docs/02-regles-metier/regles.md
+  ✖ Fichier manquant : docs/03-uml/cas-utilisation.puml
+  ✖ Fichier manquant : docs/03-uml/classes.puml
+  ✖ Fichier manquant : docs/04-architecture/model.c4
+  ✖ Fichier manquant : docs/05-donnees/schema.dbml
+  ✖ Fichier manquant : docs/06-api/openapi.yaml
+  ✖ Fichier manquant : docs/07-ux-ui/parcours.md
+  ✖ Fichier manquant : docs/99-tracabilite/matrice.md
+
+  15 erreur(s), 0 avertissement(s) — conception incomplète.
+

@@ -1,0 +1,36 @@
+name: Proposer une amélioration
+description: Une idée de commande, de vérification, de template ou de profil
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Quel problème veux-tu résoudre ?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Ce que tu proposes
+    validations:
+      required: true
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Couche concernée
+      multiple: true
+      options:
+        - 00 · Vision
+        - 01 · Domaine
+        - 02 · Règles métier
+        - 03 · UML
+        - 04 · Architecture
+        - 05 · Données
+        - 06 · API
+        - 07 · UX/UI
+        - 99 · Traçabilité
+        - CLI / outillage
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées

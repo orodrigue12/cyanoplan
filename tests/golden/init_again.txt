@@ -1,0 +1,58 @@
+
+  ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
+
+  ✔ 0 fichiers de conception créés dans {TARGET}
+  ↷ 43 fichiers existants conservés (utilise --force pour écraser) :
+      .claude/commands/cyano-architecture.md
+      .claude/commands/cyano-data-api.md
+      .claude/commands/cyano-domain.md
+      .claude/commands/cyano-review.md
+      .claude/commands/cyano-rules.md
+      .claude/commands/cyano-uml.md
+      .claude/commands/cyano-ux.md
+      .claude/commands/cyano-vision.md
+      .cursor/rules/cyanoplan.mdc
+      .mcp.json
+      .vscode/extensions.json
+      .vscode/settings.json
+      AGENTS.md
+      CLAUDE.md
+      cyanoplan.json
+      docs/00-vision/glossaire.md
+      docs/00-vision/personas.md
+      docs/00-vision/vision.md
+      docs/01-domaine/context-map.cml
+      docs/01-domaine/evenements.md
+      docs/02-regles-metier/decisions/frais-service.dmn
+      docs/02-regles-metier/features/commande.feature
+      docs/02-regles-metier/processus/traitement-commande.bpmn
+      docs/02-regles-metier/regles.md
+      docs/03-uml/activites/traiter-commande.puml
+      docs/03-uml/cas-utilisation.md
+      docs/03-uml/cas-utilisation.puml
+      docs/03-uml/classes.puml
+      docs/03-uml/etats/commande.puml
+      docs/03-uml/sequences/passer-commande.puml
+      docs/04-architecture/adr/0000-modele.md
+      docs/04-architecture/adr/0001-conception-avant-implementation.md
+      docs/04-architecture/model.c4
+      docs/05-donnees/schema.dbml
+      docs/05-donnees/schemas/order.schema.json
+      docs/06-api/asyncapi.yaml
+      docs/06-api/openapi.yaml
+      docs/07-ux-ui/flows.md
+      docs/07-ux-ui/parcours.md
+      docs/07-ux-ui/tokens.json
+      docs/07-ux-ui/wireframes/ECR-001-catalogue.puml
+      docs/07-ux-ui/wireframes/ECR-002-panier.puml
+      docs/99-tracabilite/matrice.md
+
+  Prochaines étapes :
+    1. Ouvre le projet dans VS Code ou Cursor et installe les extensions recommandées.
+    2. Dans Claude Code, lance /cyano-vision avec la description de ton idée.
+    3. Enchaîne /cyano-domain, /cyano-rules, /cyano-uml, /cyano-architecture,
+       /cyano-data-api, /cyano-ux, puis /cyano-review.
+    4. Vérifie à tout moment avec npx cyanoplan check.
+
+  Les fichiers contiennent un exemple fil rouge (gestion de commandes) à remplacer par ton domaine.
+

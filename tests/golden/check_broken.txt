@@ -1,0 +1,19 @@
+
+  ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
+
+  8 règles · 4 cas d'utilisation · 5 événements · 5 écrans
+
+  ✖ Fichier manquant : docs/05-donnees/schema.dbml
+  ✖ Variable non remplacée {{OOPS}} dans docs/00-vision/extra.md
+  ✖ RG-099 est testée dans docs/02-regles-metier/features/commande.feature mais absente de regles.md
+  ⚠ RG-008 n'a pas de spécification exécutable (scénario Gherkin @RG-008 ou table DMN)
+  ⚠ RG-008 n'apparaît pas dans la matrice de traçabilité
+  ⚠ UC-002 est dans le diagramme mais n'a pas de fiche dans cas-utilisation.md
+  ⚠ UC-004 n'apparaît pas dans la matrice de traçabilité
+  ⚠ EVT-003 n'a pas de message dans asyncapi.yaml
+  ℹ Écrans sans wireframe : ECR-003, ECR-004, ECR-005
+  ℹ 1 question(s) ouverte(s) à résoudre
+  ℹ Couches non validées : 01-domaine (3)
+
+  3 erreur(s), 5 avertissement(s) — conception incomplète.
+
