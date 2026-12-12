@@ -99,6 +99,9 @@ pub trait Catalog: Sync {
     fn message(&self, message: &Message) -> String;
     fn tagline(&self) -> &'static str;
     fn help(&self) -> &'static str;
+    /// Detailed help of one command (`cyanoplan <commande> --help`).
+    fn command_help(&self, command: &str) -> Option<&'static str>;
+    fn help_more(&self) -> &'static str;
     fn unknown_command(&self, command: &str) -> String;
     fn unexpected_argument(&self, argument: &str) -> String;
     fn missing_value(&self, argument: &str) -> String;
@@ -145,6 +148,7 @@ pub trait Catalog: Sync {
     fn element_type_label(&self, kind: crate::model::ElementType) -> &'static str;
     /// Fixed texts of the exported site.
     fn site(&self) -> &'static SiteText;
+    fn mcp(&self) -> &'static McpText;
     fn export_written(&self, pages: usize, dir: &str) -> String;
     fn export_plantuml(&self, renderer: &str) -> String;
     fn export_pdf_written(&self, file: &str, browser: &str) -> String;
@@ -153,6 +157,13 @@ pub trait Catalog: Sync {
     fn serve_listening(&self, url: &str) -> String;
     fn serve_rebuilt(&self, pages: usize) -> String;
     fn serve_failed(&self, reason: &str) -> String;
+    fn guard_errors(&self, errors: usize) -> String;
+    fn guard_drift(&self, file: &str, layer: &str) -> String;
+    fn guard_passed(&self, warnings: usize, since: Option<&str>) -> String;
+    fn guard_failed(&self) -> String;
+    fn guard_git_failed(&self, reason: &str) -> String;
+    fn hook_installed(&self, path: &str) -> String;
+    fn hook_exists(&self, path: &str) -> String;
     /// Column headings of the traceability matrix.
     fn matrix_headers(&self) -> [&'static str; 7];
     /// A new `matrice.md`, around the generated block.
@@ -167,10 +178,48 @@ pub trait Catalog: Sync {
 }
 
 /// The catalogue of a language.
+static PROGRAM: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// Name the user typed to run the tool: `cyanoplan` or its short form
+/// `cyano`. Messages that suggest a command use it.
+pub fn program() -> &'static str {
+    PROGRAM.get().copied().unwrap_or("cyanoplan")
+}
+
+/// Records the name the tool was run with (first call wins).
+pub fn set_program(name: &'static str) {
+    let _ = PROGRAM.set(name);
+}
+
 pub fn catalog(lang: Lang) -> &'static dyn Catalog {
     match lang {
         Lang::Fr => &French,
     }
+}
+
+/// Texts of the MCP server (`cyanoplan mcp`): instructions and the
+/// descriptions of its tools, read by AI agents.
+pub struct McpText {
+    pub instructions: &'static str,
+    pub check: &'static str,
+    pub status: &'static str,
+    pub get_element: &'static str,
+    pub search: &'static str,
+    pub neighbourhood: &'static str,
+    pub trace: &'static str,
+    pub add: &'static str,
+    pub id: &'static str,
+    pub query: &'static str,
+    pub kind: &'static str,
+    pub limit: &'static str,
+    pub depth: &'static str,
+    pub check_only: &'static str,
+    pub add_type: &'static str,
+    pub title: &'static str,
+    pub dry_run: &'static str,
+    pub unknown_element: &'static str,
+    pub no_docs: &'static str,
+    pub resource: &'static str,
 }
 
 /// Fixed texts of the exported site (`cyanoplan export`).

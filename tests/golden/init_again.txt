@@ -2,7 +2,7 @@
   ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
 
   ✔ 0 fichiers de conception créés dans {TARGET}
-  ↷ 48 fichiers existants conservés (utilise --force pour écraser) :
+  ↷ 50 fichiers existants conservés (utilise --force pour écraser) :
       .claude/commands/cyano-architecture.md
       .claude/commands/cyano-data-api.md
       .claude/commands/cyano-domain.md
@@ -11,6 +11,8 @@
       .claude/commands/cyano-uml.md
       .claude/commands/cyano-ux.md
       .claude/commands/cyano-vision.md
+      .claude/skills/cyanoplan/SKILL.md
+      .cursor/mcp.json
       .cursor/rules/cyanoplan.mdc
       .mcp.json
       .vscode/extensions.json

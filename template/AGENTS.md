@@ -37,6 +37,12 @@ Ces instructions s'appliquent à tout agent (Claude Code, Cursor, Copilot, Codex
 - Toute décision technique structurante produit un ADR dans `docs/04-architecture/adr/`.
 - Après chaque modification de conception, régénérer `docs/99-tracabilite/matrice.md` avec `npx cyanoplan trace` (le tableau ne se modifie pas à la main).
 
+## Outils
+
+- Le serveur MCP `cyanoplan` (déclaré dans `.mcp.json` et `.cursor/mcp.json`, lancé par `npx cyanoplan mcp`) donne accès à la conception : `get_element`, `search`, `neighbourhood`, `add`, `trace`, `check`, `status`. Préfère-le à la relecture des fichiers.
+- `npx cyanoplan guard` est la garde avant le code : il échoue si la conception a des erreurs, si la matrice n'est pas à jour ou, avec `--since <ref>`, si une couche validée a changé. Lance-le avant de rendre la main.
+- `cyano` est le raccourci de `cyanoplan`.
+
 ## Ordre de conception
 
 1. Vision → 2. Domaine → 3. Règles métier → 4. UML → 5. Architecture → 6. Données & API → 7. UX/UI → 8. Revue (`npx cyanoplan check`)

@@ -23,5 +23,13 @@
         Affiche l'avancement de chaque couche et la couverture de la conception.
     cyanoplan validate <couche> [dossier] [--to draft|review|validated] [--force]
         Change le statut d'une couche ; la validation exige une couche sans erreur ni avertissement.
+    cyanoplan guard [dossier] [--since REF] [--install-hook [--force]]
+        Garde avant le code : échoue si la conception a des erreurs, si la matrice n'est pas à jour
+        ou si une couche validée a changé depuis REF ; --install-hook l'installe en hook git pre-commit.
+    cyanoplan mcp [dossier]
+        Serveur MCP (stdio) qui donne aux agents IA l'accès à la conception.
     cyanoplan help | version
+    Raccourci : cyano (cyano check, cyano serve…).
+
+  Aide détaillée d'une commande : cyanoplan <commande> --help (ou cyanoplan help <commande>).
 

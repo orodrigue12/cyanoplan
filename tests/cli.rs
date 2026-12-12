@@ -595,3 +595,165 @@ fn serve_previews_and_rebuilds_on_change() {
     assert!(page.contains("SOUMISE"), "rebuilt page");
     drop(child);
 }
+
+fn git(root: &Path, args: &[&str]) {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args([
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+        ])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn guard_blocks_changes_to_validated_layers() {
+    let (_d, root) = temp();
+    run(&["init", s(&root), "--name", "Épicerie", "--yes"]);
+    let (out, code) = run(&["guard", s(&root)]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("Garde passée"), "{out}");
+
+    git(&root, &["init", "-q"]);
+    // No commit yet: everything is new, and nothing is validated.
+    let (out, code) = run(&["guard", s(&root), "--since", "HEAD"]);
+    assert_eq!(code, 0, "{out}");
+    for layer in ["00", "01", "02"] {
+        let (out, code) = run(&["validate", layer, s(&root)]);
+        assert_eq!(code, 0, "{out}");
+    }
+    git(&root, &["add", "-A"]);
+    git(&root, &["commit", "-q", "-m", "conception"]);
+    let (out, code) = run(&["guard", s(&root), "--since", "HEAD"]);
+    assert_eq!(code, 0, "{out}");
+
+    edit(&root, "docs/02-regles-metier/regles.md", |t| {
+        t.replace("SUBMITTED", "SOUMISE")
+    });
+    let (out, code) = run(&["guard", s(&root), "--since", "HEAD"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains("docs/02-regles-metier/regles.md a changé alors que la couche 02-regles-metier est validée"),
+        "{out}"
+    );
+    let (out, code) = run(&["guard", s(&root), "--since", "pas-une-branche"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("git"), "{out}");
+
+    // Back to review: the change is allowed again.
+    let (_, code) = run(&["validate", "02", s(&root), "--to", "review"]);
+    assert_eq!(code, 0);
+    let (out, code) = run(&["guard", s(&root), "--since", "HEAD"]);
+    assert_eq!(code, 0, "{out}");
+}
+
+#[cfg(unix)]
+#[test]
+fn guard_installs_a_pre_commit_hook() {
+    let (_d, root) = temp();
+    git(&root, &["init", "-q"]);
+    let project = root.join("conception");
+    run(&["init", s(&project), "--name", "Épicerie", "--yes"]);
+    let (out, code) = run(&["guard", s(&project), "--install-hook"]);
+    assert_eq!(code, 0, "{out}");
+    let hook = root.join(".git/hooks/pre-commit");
+    let script = fs::read_to_string(&hook).unwrap();
+    assert!(script.contains("/conception/\""), "{script}");
+    // Installing again replaces our own hook; another hook is kept.
+    assert_eq!(run(&["guard", s(&project), "--install-hook"]).1, 0);
+    fs::write(&hook, "#!/bin/sh\nexit 0\n").unwrap();
+    let (out, code) = run(&["guard", s(&project), "--install-hook"]);
+    assert_eq!(code, 1, "{out}");
+    assert_eq!(fs::read_to_string(&hook).unwrap(), "#!/bin/sh\nexit 0\n");
+    assert_eq!(run(&["guard", s(&project), "--install-hook", "--force"]).1, 0);
+
+    // The hook runs the guard: a broken design cannot be committed.
+    let bin_dir = Path::new(BIN).parent().unwrap();
+    let path = format!("{}:{}", bin_dir.display(), std::env::var("PATH").unwrap_or_default());
+    fs::remove_file(project.join("docs/02-regles-metier/regles.md")).unwrap();
+    git(&root, &["add", "-A"]);
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args([
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+        ])
+        .args(["commit", "-q", "-m", "x"])
+        .env("PATH", path)
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+    let all = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(all.contains("Garde refusée"), "{all}");
+}
+
+#[test]
+fn mcp_answers_on_stdout_only() {
+    use std::io::Write;
+    let (_d, root) = temp();
+    run(&["init", s(&root), "--name", "Épicerie", "--yes"]);
+    let mut child = Command::new(BIN)
+        .args(["mcp", s(&root)])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let meta = r#""_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}"#;
+    let input = format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{{{meta}}}}}\n\
+         {{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{{\"name\":\"get_element\",\"arguments\":{{\"id\":\"RG-001\"}},{meta}}}}}\n"
+    );
+    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    assert!(out.stderr.is_empty(), "{}", String::from_utf8_lossy(&out.stderr));
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<serde_json::Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    assert_eq!(lines[0]["result"]["supportedVersions"][0], "2026-07-28");
+    assert!(
+        lines[1]["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("docs/02-regles-metier/regles.md")
+    );
+}
+
+#[test]
+fn every_command_explains_itself() {
+    for command in [
+        "init", "check", "trace", "graph", "export", "serve", "add", "status", "validate", "guard", "mcp",
+    ] {
+        let (out, code) = run(&[command, "--help"]);
+        assert_eq!(code, 0, "{command}: {out}");
+        assert!(out.contains(&format!("  cyanoplan {command} ")), "{command}: {out}");
+        assert!(out.contains("Codes de sortie") || command == "mcp", "{command}");
+        let (again, _) = run(&["help", command]);
+        assert_eq!(again, out, "{command}");
+    }
+    let (out, code) = run(&["help", "inconnue"]);
+    assert_eq!(code, 1);
+    assert!(out.contains("Commande inconnue : inconnue"), "{out}");
+}

@@ -1,7 +1,7 @@
 
   ◆ Cyanoplan v{VERSION} — The Software Design Blueprint Framework
 
-  ✔ 48 fichiers de conception créés dans {TARGET}
+  ✔ 50 fichiers de conception créés dans {TARGET}
 
   Prochaines étapes :
     1. Ouvre le projet dans VS Code ou Cursor et installe les extensions recommandées.

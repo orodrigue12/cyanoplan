@@ -1,0 +1,66 @@
+name: Cyanoplan
+description: Vérifie une conception Cyanoplan avant le code (garde, rapport SARIF pour GitHub code scanning).
+author: Wendinmi Rodrigue OUEDRAOGO
+branding:
+  icon: check-square
+  color: blue
+
+inputs:
+  path:
+    description: Dossier du projet Cyanoplan (celui qui contient cyanoplan.json), relatif à la racine du dépôt.
+    default: "."
+  since:
+    description: >-
+      Référence git de comparaison pour la garde : une couche validée modifiée depuis cette référence est refusée.
+      Par défaut, la base de la pull request ; vide hors pull request (pas de comparaison).
+    default: ""
+  sarif:
+    description: Envoie le rapport de `check` à GitHub code scanning (demande la permission security-events write).
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Installer Cyanoplan
+      shell: bash
+      run: |
+        cargo install --locked --quiet --path "$GITHUB_ACTION_PATH" --root "$RUNNER_TEMP/cyanoplan" --bin cyanoplan
+        echo "$RUNNER_TEMP/cyanoplan/bin" >> "$GITHUB_PATH"
+
+    - name: Rapport SARIF
+      if: inputs.sarif == 'true'
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.path }}
+      run: |
+        cyanoplan check "$PROJECT" --format sarif > "$RUNNER_TEMP/cyanoplan.sarif" || true
+        # Chemins relatifs à la racine du dépôt, pour que GitHub les retrouve.
+        prefix="${PROJECT#./}"
+        if [ -n "$prefix" ] && [ "$prefix" != "." ]; then
+          sed -i.bak -E "s#\"uri\": \"([^/\":][^\":]*)\"#\"uri\": \"${prefix%/}/\\1\"#" "$RUNNER_TEMP/cyanoplan.sarif"
+        fi
+
+    - name: Envoyer le rapport à code scanning
+      if: inputs.sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ runner.temp }}/cyanoplan.sarif
+        category: cyanoplan
+
+    - name: Garde de conception
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.path }}
+        SINCE: ${{ inputs.since }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        since="${SINCE:-$BASE_SHA}"
+        if [ -z "$since" ]; then
+          cyanoplan guard "$PROJECT"
+          exit $?
+        fi
+        # Une extraction superficielle (fetch-depth: 1) n'a pas la base : on la récupère.
+        if ! git -C "$PROJECT" cat-file -e "$since^{commit}" 2>/dev/null; then
+          git -C "$PROJECT" fetch --no-tags --depth=1 origin "$since"
+        fi
+        cyanoplan guard "$PROJECT" --since "$since"

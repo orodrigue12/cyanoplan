@@ -380,7 +380,7 @@ mod tests {
     #[test]
     fn template_is_embedded_with_hidden_files() {
         let rels: Vec<_> = files().iter().map(|f| f.rel).collect();
-        assert_eq!(rels.len(), 48);
+        assert_eq!(rels.len(), 50);
         assert_eq!(rels[0], ".claude/commands/cyano-architecture.md");
         assert!(rels.contains(&".mcp.json"));
         assert!(rels.contains(&"docs/99-tracabilite/matrice.md"));
@@ -407,18 +407,18 @@ mod tests {
             profile: DEFAULT_PROFILE.into(),
         };
         let first = init(&opts).unwrap();
-        assert_eq!((first.created, first.skipped.len()), (48, 0));
+        assert_eq!((first.created, first.skipped.len()), (50, 0));
         let vision = fs::read_to_string(target.join("docs/00-vision/vision.md")).unwrap();
         assert!(vision.starts_with("# Vision produit — Demo"));
         assert!(!vision.contains("{{"));
 
         fs::write(target.join("AGENTS.md"), "mine").unwrap();
         let again = init(&opts).unwrap();
-        assert_eq!((again.created, again.skipped.len()), (0, 48));
+        assert_eq!((again.created, again.skipped.len()), (0, 50));
         assert_eq!(fs::read_to_string(target.join("AGENTS.md")).unwrap(), "mine");
 
         let forced = init(&InitOptions { force: true, ..opts }).unwrap();
-        assert_eq!(forced.created, 48);
+        assert_eq!(forced.created, 50);
         assert_ne!(fs::read_to_string(target.join("AGENTS.md")).unwrap(), "mine");
     }
 

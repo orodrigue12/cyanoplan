@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "cyanoplan": {
+      "command": "npx",
+      "args": ["-y", "cyanoplan", "mcp"]
+    },
     "likec4": {
       "command": "npx",
       "args": ["-y", "@likec4/mcp"],

@@ -6,6 +6,25 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+## [0.6.0] — 2026-12-08
+
+### Ajouté
+
+- **Aide détaillée de chaque commande** : `cyanoplan <commande> --help` ou `cyanoplan help <commande>` donnent l'usage, les options, les codes de sortie et des exemples, hors ligne. Avant, `--help` après une commande était refusé.
+- **Raccourci `cyano`** : un second binaire, installé avec `cyanoplan`, qui accepte les mêmes commandes (`cyano check`, `cyano serve`…). L'aide et les messages reprennent le nom tapé.
+- **`cyanoplan mcp`** : serveur MCP sur stdio pour les agents IA (ADR-0013).
+  - Outils : `check`, `status`, `get_element`, `search`, `neighbourhood`, `trace`, `add` (avec `dry_run`). Valider une couche reste une décision humaine.
+  - Ressources : les fichiers de `docs/` et `cyanoplan.json`.
+  - Protocole MCP 2026-07-28 (`server/discover`, version dans chaque requête), et `initialize` pour les clients des versions 2024-11-05 à 2025-11-25.
+- **`cyanoplan guard`** : la garde avant le code. Elle échoue si la conception a des erreurs, si la matrice n'est pas à jour ou, avec `--since <ref>`, si un fichier d'une couche validée a changé sans que la couche repasse en revue. `--install-hook` l'installe en hook git pre-commit (sans écraser un hook existant, sauf avec `--force`).
+- **GitHub Action** (`action.yml`) : installe Cyanoplan, lance la garde (par rapport à la base de la pull request) et, avec `sarif: true`, envoie le rapport de `check` à GitHub code scanning.
+- Template : skill Claude `.claude/skills/cyanoplan/SKILL.md`, serveur MCP `cyanoplan` déclaré dans `.mcp.json` et `.cursor/mcp.json`, section « Outils » dans `AGENTS.md`.
+- ADR-0013 : serveur MCP écrit sans SDK.
+
+### Modifié
+
+- `init` crée 50 fichiers (au lieu de 48).
+
 ## [0.5.0] — 2026-12-08
 
 ### Ajouté

@@ -1,6 +1,6 @@
 //! French catalogue (default language).
 
-use super::{Catalog, Message};
+use super::{Catalog, Message, program};
 
 pub struct French;
 
@@ -73,7 +73,10 @@ impl Catalog for French {
                 format!("{nfr} n'est couverte par aucun ADR (à citer dans la ligne « Réf. : » d'un ADR)")
             }
             Message::MatrixOutdated => {
-                "La matrice de traçabilité n'est pas à jour : lance « cyanoplan trace »".to_string()
+                format!(
+                    "La matrice de traçabilité n'est pas à jour : lance « {} trace »",
+                    program()
+                )
             }
             Message::UnknownCheck { check } => format!("Vérification inconnue dans cyanoplan.json : {check}"),
             Message::InvalidSeverity { check, value } => format!(
@@ -107,8 +110,25 @@ impl Catalog for French {
         Affiche l'avancement de chaque couche et la couverture de la conception.
     cyanoplan validate <couche> [dossier] [--to draft|review|validated] [--force]
         Change le statut d'une couche ; la validation exige une couche sans erreur ni avertissement.
+    cyanoplan guard [dossier] [--since REF] [--install-hook [--force]]
+        Garde avant le code : échoue si la conception a des erreurs, si la matrice n'est pas à jour
+        ou si une couche validée a changé depuis REF ; --install-hook l'installe en hook git pre-commit.
+    cyanoplan mcp [dossier]
+        Serveur MCP (stdio) qui donne aux agents IA l'accès à la conception.
     cyanoplan help | version
+    Raccourci : cyano (cyano check, cyano serve…).
 "
+    }
+
+    fn command_help(&self, command: &str) -> Option<&'static str> {
+        COMMAND_HELP
+            .iter()
+            .find(|(name, _)| *name == command)
+            .map(|(_, text)| *text)
+    }
+
+    fn help_more(&self) -> &'static str {
+        "  Aide détaillée d'une commande : cyanoplan <commande> --help (ou cyanoplan help <commande>).\n"
     }
 
     fn unknown_command(&self, command: &str) -> String {
@@ -172,7 +192,8 @@ impl Catalog for French {
 
     fn add_next_steps(&self, id: &str) -> String {
         format!(
-            "Complète {id} (les « — » et « à compléter »), relie-le aux autres éléments, puis lance « cyanoplan trace » et « cyanoplan check »."
+            "Complète {id} (les « — » et « à compléter »), relie-le aux autres éléments, puis lance « {p} trace » et « {p} check ».",
+            p = program()
         )
     }
 
@@ -185,7 +206,10 @@ impl Catalog for French {
     }
 
     fn status_global(&self, errors: usize, warnings: usize) -> String {
-        format!("Hors couches : {errors} erreur(s), {warnings} avertissement(s) (voir « cyanoplan check »)")
+        format!(
+            "Hors couches : {errors} erreur(s), {warnings} avertissement(s) (voir « {p} check »)",
+            p = program()
+        )
     }
 
     fn coverage_title(&self) -> &'static str {
@@ -213,7 +237,10 @@ impl Catalog for French {
     }
 
     fn status_next(&self, layer: &str) -> String {
-        format!("Prochaine couche à valider : {layer} (cyanoplan validate {layer})")
+        format!(
+            "Prochaine couche à valider : {layer} ({p} validate {layer})",
+            p = program()
+        )
     }
 
     fn status_all_validated(&self) -> String {
@@ -223,14 +250,17 @@ impl Catalog for French {
     fn validate_error(&self, error: &crate::status::ValidateError) -> String {
         use crate::status::ValidateError as E;
         match error {
-            E::NoConfig => "cyanoplan.json est absent : lance d'abord « cyanoplan init »".to_string(),
+            E::NoConfig => format!("cyanoplan.json est absent : lance d'abord « {} init »", program()),
             E::InvalidConfig(e) => format!("cyanoplan.json invalide : {e}"),
             E::UnknownLayer { input, layers } => {
                 format!("Couche inconnue : {input}. Couches du projet : {}", layers.join(", "))
             }
             E::UnknownStatus(s) => format!("Statut inconnu : {s} (draft, review ou validated)"),
             E::Errors { layer, errors } => {
-                format!("✖ {layer} ne peut pas être validée : {errors} erreur(s) à corriger (voir « cyanoplan check »)")
+                format!(
+                    "✖ {layer} ne peut pas être validée : {errors} erreur(s) à corriger (voir « {p} check »)",
+                    p = program()
+                )
             }
             E::Warnings { layer, warnings } => format!(
                 "✖ {layer} n'est pas validée : {warnings} avertissement(s) restant(s). Corrige-les, ou relance avec --force pour les accepter"
@@ -339,6 +369,10 @@ impl Catalog for French {
         &SITE
     }
 
+    fn mcp(&self) -> &'static super::McpText {
+        &MCP
+    }
+
     fn export_written(&self, pages: usize, dir: &str) -> String {
         format!("✔ Site généré : {pages} pages dans {dir} (ouvre index.html)")
     }
@@ -367,6 +401,50 @@ impl Catalog for French {
 
     fn serve_rebuilt(&self, pages: usize) -> String {
         format!("↻ Site régénéré ({pages} pages)")
+    }
+
+    fn guard_errors(&self, errors: usize) -> String {
+        format!(
+            "✖ La conception a {errors} erreur(s) (voir « {p} check »)",
+            p = program()
+        )
+    }
+
+    fn guard_drift(&self, file: &str, layer: &str) -> String {
+        format!(
+            "✖ {file} a changé alors que la couche {layer} est validée : annule la modification ou repasse la couche en revue ({p} validate {layer} --to review)",
+            p = program()
+        )
+    }
+
+    fn guard_passed(&self, warnings: usize, since: Option<&str>) -> String {
+        let drift = since.map_or(String::new(), |s| {
+            format!(", aucune couche validée modifiée depuis {s}")
+        });
+        let warn = if warnings > 0 {
+            format!(" ({warnings} avertissement(s) restant(s))")
+        } else {
+            String::new()
+        };
+        format!("✔ Garde passée : conception sans erreur, matrice à jour{drift}{warn}.")
+    }
+
+    fn guard_failed(&self) -> String {
+        "Garde refusée : mets la conception en ordre avant de coder.".to_string()
+    }
+
+    fn guard_git_failed(&self, reason: &str) -> String {
+        format!("✖ Impossible de lire les modifications avec git : {reason}")
+    }
+
+    fn hook_installed(&self, path: &str) -> String {
+        format!("✔ Hook pre-commit installé : {path} (la garde s'exécute avant chaque commit)")
+    }
+
+    fn hook_exists(&self, path: &str) -> String {
+        format!(
+            "✖ Un autre hook pre-commit existe déjà : {path} (--force pour le remplacer, ou appelle « cyanoplan guard --since HEAD » depuis ce hook)"
+        )
     }
 
     fn serve_failed(&self, reason: &str) -> String {
@@ -443,7 +521,10 @@ impl Catalog for French {
     }
 
     fn trace_outdated(&self, file: &str) -> String {
-        format!("✖ La matrice de traçabilité n'est pas à jour : {file} (lance « cyanoplan trace »)")
+        format!(
+            "✖ La matrice de traçabilité n'est pas à jour : {file} (lance « {p} trace »)",
+            p = program()
+        )
     }
 
     fn trace_up_to_date(&self, file: &str) -> String {
@@ -451,7 +532,7 @@ impl Catalog for French {
     }
 
     fn trace_no_docs(&self) -> String {
-        "✖ Dossier docs/ introuvable : lance d'abord « cyanoplan init ».".to_string()
+        format!("✖ Dossier docs/ introuvable : lance d'abord « {} init ».", program())
     }
 
     fn write_failed(&self, file: &str, reason: &str) -> String {
@@ -500,3 +581,263 @@ static SITE: super::SiteText = super::SiteText {
     neighbourhood: "Voisinage",
     graph_hint: "Tous les éléments et leurs liens. Pour suivre un élément précis, ouvre sa fiche depuis la page Éléments : elle montre son voisinage.",
 };
+
+static MCP: super::McpText = super::McpText {
+    instructions: "Conception logicielle Cyanoplan du projet (dossier docs/), écrite en français. \
+Chaque élément a un identifiant (OBJ, PER, EXI, ENF, RG, UC, ENT, EVT, ECR, ADR) défini dans un seul fichier, sa source de vérité. \
+Avant de coder ou de modifier la conception, lis les éléments concernés avec get_element ou search. \
+Pour créer un élément, utilise add : il choisit l'identifiant libre suivant. \
+Après chaque modification de docs/, lance trace puis check, et corrige les erreurs. \
+Ne valide jamais une couche : c'est une décision humaine (commande « cyanoplan validate »).",
+    check: "Vérifie la complétude et la traçabilité de la conception. Renvoie les constats (erreurs, avertissements, informations) avec leur fichier et leur ligne.",
+    status: "Avancement de chaque couche de conception (statut, éléments, erreurs, avertissements), couverture et prochaine couche à valider.",
+    get_element: "Un élément de la conception par son identifiant (RG-001, UC-002…) : type, titre, fichier et ligne de définition, liens sortants et entrants.",
+    search: "Cherche des éléments dont l'identifiant ou le titre contient le texte donné (sans tenir compte des accents ni de la casse).",
+    neighbourhood: "Voisinage d'un élément dans le graphe de traçabilité : éléments reliés jusqu'à la profondeur donnée, et liens entre eux.",
+    trace: "Régénère la matrice de traçabilité (docs/99-tracabilite/matrice.md). Avec check_only, indique seulement si elle est à jour.",
+    add: "Ajoute un élément dans sa source de vérité avec l'identifiant libre suivant. Seuls l'identifiant et le titre sont remplis : complète ensuite le reste. Avec dry_run, montre l'ajout sans écrire.",
+    id: "Identifiant de l'élément, par exemple RG-001.",
+    query: "Texte cherché dans les identifiants et les titres.",
+    kind: "Type d'élément à garder : obj, per, exi, enf, rg, uc, ent, evt, ecr ou adr.",
+    limit: "Nombre maximal de résultats (50 par défaut).",
+    depth: "Profondeur du voisinage, de 1 à 3 (1 par défaut).",
+    check_only: "Vérifier seulement, sans écrire (false par défaut).",
+    add_type: "Type d'élément : obj, per, exi, enf, rg, uc, ent, evt, ecr ou adr.",
+    title: "Titre de l'élément.",
+    dry_run: "Montrer l'ajout sans écrire (false par défaut).",
+    unknown_element: "Élément inconnu",
+    no_docs: "Dossier docs/ introuvable : ce dossier n'est pas un projet Cyanoplan (lance « cyanoplan init »).",
+    resource: "Fichier de conception",
+};
+
+/// Detailed help of each command. `cyanoplan ` is replaced by the name the
+/// user typed (`cyano `).
+static COMMAND_HELP: [(&str, &str); 11] = [
+    (
+        "init",
+        "  cyanoplan init [dossier] [--name \"Nom\"] [--profile PROFIL] [--force] [--yes]
+
+  Crée la structure de conception dans le dossier (par défaut : le dossier courant) :
+  docs/, cyanoplan.json, instructions des agents (AGENTS.md, CLAUDE.md, .cursor/, .claude/)
+  et serveurs MCP. Les fichiers déjà présents sont conservés.
+
+  Options :
+    --name \"Nom\"        Nom du projet, repris dans les fichiers.
+    --profile PROFIL    web (défaut), mobile, api, saas ou entreprise.
+    --force             Remplace les fichiers déjà présents.
+    -y, --yes           Ne pose aucune question : valeurs par défaut.
+
+  Sans --name ni --profile, dans un terminal, les questions sont posées une à une.
+
+  Codes de sortie : 0 si la structure est créée, 1 sinon.
+
+  Exemples :
+    cyanoplan init mon-projet --name \"Mon Projet\" --profile api
+    cyanoplan init . --yes
+",
+    ),
+    (
+        "check",
+        "  cyanoplan check [dossier] [--format text|json|sarif]
+
+  Vérifie la complétude et la traçabilité de la conception : fichiers requis, identifiants
+  en double ou inconnus, règles sans scénario, cas d'utilisation sans comportement ni écran,
+  termes interdits du glossaire, exigences sans ADR, matrice à jour…
+  Le niveau de chaque vérification se règle dans cyanoplan.json (\"checks\").
+
+  Options :
+    --format text       Rapport lisible (défaut).
+    --format json       Rapport JSON, pour les scripts.
+    --format sarif      Rapport SARIF 2.1.0, pour GitHub code scanning.
+
+  Codes de sortie : 0 sans erreur (les avertissements n'échouent pas), 1 s'il reste une erreur.
+
+  Exemples :
+    cyanoplan check
+    cyanoplan check ../mon-projet --format json
+",
+    ),
+    (
+        "trace",
+        "  cyanoplan trace [dossier] [--check]
+
+  Régénère le tableau de docs/99-tracabilite/matrice.md à partir des fiches de cas
+  d'utilisation, des scénarios Gherkin et des opérations OpenAPI. Seul le bloc entre les
+  marqueurs cyanoplan:matrice est réécrit : les notes autour sont conservées.
+
+  Options :
+    --check             N'écrit rien : vérifie seulement que la matrice est à jour.
+
+  Codes de sortie : 0 si la matrice est écrite ou à jour, 1 si elle ne l'est pas (--check)
+  ou si l'écriture échoue.
+
+  Exemples :
+    cyanoplan trace
+    cyanoplan trace --check
+",
+    ),
+    (
+        "graph",
+        "  cyanoplan graph [dossier] [--format mermaid|json] [-o fichier]
+
+  Exporte le graphe de traçabilité : chaque élément et les liens entre eux.
+
+  Options :
+    --format mermaid    Diagramme Mermaid (défaut).
+    --format json       Nœuds et liens en JSON.
+    -o, --output F      Écrit dans le fichier F au lieu de la sortie standard.
+
+  Codes de sortie : 0 si le graphe est exporté, 1 sinon.
+
+  Exemples :
+    cyanoplan graph > graphe.mmd
+    cyanoplan graph --format json -o graphe.json
+",
+    ),
+    (
+        "export",
+        "  cyanoplan export [dossier] [-o dossier-du-site] [--pdf[=fichier]] [--plantuml-server URL]
+
+  Génère le site statique de la conception, lisible hors ligne (ouvre index.html) :
+  avancement, une page par fichier et par élément, graphe, vérifications, recherche.
+  Les diagrammes Mermaid sont dessinés sans réseau ; PlantUML l'est si plantuml est
+  installé (plantuml dans le PATH, CYANOPLAN_PLANTUML ou PLANTUML_JAR).
+
+  Options :
+    -o, --output D          Dossier du site (défaut : site/ dans le projet).
+    --pdf[=F]               Écrit aussi conception.html (toute la conception, imprimable) et
+                            la convertit en PDF avec Chrome, Chromium ou Edge
+                            (CYANOPLAN_BROWSER pour en choisir un).
+    --plantuml-server URL   Dessine PlantUML avec ce serveur (le texte des diagrammes lui est envoyé).
+
+  Codes de sortie : 0 si le site (et le PDF demandé) est écrit, 1 sinon.
+
+  Exemples :
+    cyanoplan export
+    cyanoplan export --pdf=conception.pdf
+",
+    ),
+    (
+        "serve",
+        "  cyanoplan serve [dossier] [-p port] [--open] [--plantuml-server URL]
+
+  Sert le site de la conception sur 127.0.0.1 et recharge la page à chaque modification
+  de docs/ ou de cyanoplan.json. Ctrl+C pour arrêter.
+
+  Options :
+    -p, --port N            Port (4000 par défaut ; 0 : un port libre).
+    --open                  Ouvre le navigateur.
+    --plantuml-server URL   Dessine PlantUML avec ce serveur.
+
+  Codes de sortie : 1 si le serveur ne peut pas démarrer.
+
+  Exemples :
+    cyanoplan serve --open
+    cyanoplan serve ../mon-projet -p 8080
+",
+    ),
+    (
+        "add",
+        "  cyanoplan add <type> \"Titre\" [dossier] [--dry-run]
+
+  Ajoute un élément dans sa source de vérité avec l'identifiant libre suivant. Un identifiant
+  déjà cité, même supprimé, n'est jamais réutilisé. Seuls l'identifiant et le titre sont
+  remplis : complète le reste, puis lance trace et check.
+
+  Types :
+    obj, exi, enf       docs/00-vision/vision.md
+    per                 docs/00-vision/personas.md
+    evt                 docs/01-domaine/evenements.md
+    rg                  docs/02-regles-metier/regles.md
+    uc                  docs/03-uml/cas-utilisation.md et cas-utilisation.puml
+    ent                 docs/03-uml/classes.puml
+    ecr                 docs/07-ux-ui/parcours.md
+    adr                 nouveau fichier dans docs/04-architecture/adr/
+
+  Options :
+    --dry-run           Montre l'ajout sans rien écrire.
+
+  Codes de sortie : 0 si l'élément est ajouté, 1 sinon.
+
+  Exemples :
+    cyanoplan add rg \"Une commande annulée n'est plus modifiable\"
+    cyanoplan add uc \"Annuler une commande\" --dry-run
+",
+    ),
+    (
+        "status",
+        "  cyanoplan status [dossier] [--format text|json]
+
+  Affiche le statut de chaque couche (draft, review, validated), ses éléments, ses erreurs
+  et avertissements, la couverture de la conception et la prochaine couche à valider.
+
+  Options :
+    --format json       Le même rapport en JSON.
+
+  Codes de sortie : 0, ou 1 si le dossier n'est pas un projet Cyanoplan.
+
+  Exemples :
+    cyanoplan status
+    cyanoplan status --format json
+",
+    ),
+    (
+        "validate",
+        "  cyanoplan validate <couche> [dossier] [--to draft|review|validated] [--force]
+
+  Change le statut d'une couche dans cyanoplan.json, dans l'ordre de conception. La couche
+  se désigne par son numéro (02), son nom (regles) ou son dossier (02-regles-metier).
+  Valider est une décision humaine : les agents IA ne doivent pas le faire seuls.
+
+  Règles :
+    - une couche avec des erreurs n'est jamais validée ;
+    - une couche avec des avertissements ne l'est qu'avec --force ;
+    - les couches précédentes doivent déjà être validées (--force pour passer outre) ;
+    - --to review et --to draft changent le statut sans condition.
+
+  Codes de sortie : 0 si le statut change, 1 sinon.
+
+  Exemples :
+    cyanoplan validate 00
+    cyanoplan validate 02 --to review
+",
+    ),
+    (
+        "guard",
+        "  cyanoplan guard [dossier] [--since REF] [--install-hook [--force]]
+
+  La garde avant le code. Elle échoue si :
+    - la conception a des erreurs ;
+    - la matrice de traçabilité n'est pas à jour ;
+    - avec --since, un fichier d'une couche validée a changé depuis la référence git REF
+      sans que la couche soit repassée en revue.
+
+  Options :
+    --since REF         Référence git de comparaison (main, HEAD, un commit…).
+    --install-hook      Installe la garde en hook git pre-commit (--since HEAD).
+    --force             Avec --install-hook, remplace un autre hook pre-commit.
+
+  Codes de sortie : 0 si la garde passe, 1 sinon.
+
+  Exemples :
+    cyanoplan guard --since main
+    cyanoplan guard --install-hook
+",
+    ),
+    (
+        "mcp",
+        "  cyanoplan mcp [dossier]
+
+  Serveur MCP (Model Context Protocol) sur l'entrée et la sortie standard, pour les agents
+  IA (Claude Code, Cursor…). Il est lancé par l'agent, pas à la main : les projets créés par
+  init le déclarent dans .mcp.json et .cursor/mcp.json.
+
+  Outils : check, status, get_element, search, neighbourhood, trace, add.
+  Ressources : les fichiers de docs/ et cyanoplan.json.
+  Valider une couche n'est pas un outil : c'est une décision humaine.
+
+  Exemple de déclaration (.mcp.json) :
+    { \"mcpServers\": { \"cyanoplan\": { \"command\": \"cyanoplan\", \"args\": [\"mcp\"] } } }
+",
+    ),
+];

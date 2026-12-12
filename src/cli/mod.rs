@@ -4,10 +4,14 @@ mod add;
 mod check;
 mod export;
 mod graph;
+mod guard;
 mod init;
+mod mcp;
 mod serve;
 mod status;
 pub mod style;
+
+pub(crate) use status::to_json as status_json;
 mod trace;
 mod validate;
 
@@ -138,7 +142,15 @@ fn command() -> Command {
                 .arg(Arg::new("open").long("open").action(ArgAction::SetTrue))
                 .arg(Arg::new("plantuml-server").long("plantuml-server").value_name("URL")),
         )
-        .subcommand(Command::new("help"))
+        .subcommand(
+            sub("guard")
+                .arg(dir())
+                .arg(Arg::new("since").long("since").value_name("REF"))
+                .arg(Arg::new("install-hook").long("install-hook").action(ArgAction::SetTrue))
+                .arg(Arg::new("force").long("force").action(ArgAction::SetTrue)),
+        )
+        .subcommand(sub("mcp").arg(dir()))
+        .subcommand(Command::new("help").arg(Arg::new("topic").value_name("COMMANDE")))
         .subcommand(Command::new("version"))
 }
 
@@ -148,6 +160,7 @@ fn machine_output(matches: &ArgMatches) -> bool {
     match matches.subcommand() {
         Some(("check" | "status", m)) => m.get_one::<String>("format").is_some_and(|f| f != "text"),
         Some(("graph", m)) => m.get_one::<PathBuf>("output").is_none(),
+        Some(("mcp", _)) => true,
         _ => false,
     }
 }
@@ -158,8 +171,20 @@ where
     I: IntoIterator<Item = T>,
     T: Into<OsString> + Clone,
 {
+    let args: Vec<OsString> = args.into_iter().map(Into::into).collect();
+    let stem = args
+        .first()
+        .and_then(|a| std::path::Path::new(a).file_stem())
+        .and_then(|s| s.to_str());
+    if stem == Some("cyano") {
+        crate::i18n::set_program("cyano");
+    }
     let cat = catalog(Lang::default());
     let p = Painter;
+    if let Some(topic) = help_request(&args) {
+        let _ = writeln!(out, "{}", banner(cat));
+        return command_help(&topic, cat, out);
+    }
     let parsed = command().try_get_matches_from(args);
     if !parsed.as_ref().is_ok_and(machine_output) {
         // Output errors (closed pipe…) are not worth a crash: ignore them.
@@ -169,7 +194,7 @@ where
         Ok(matches) => dispatch(&matches, cat, out),
         Err(err) => {
             let _ = writeln!(out, "{}\n", p.red(&format!("  {}", argument_error(&err, cat))));
-            let _ = writeln!(out, "{}", cat.help());
+            let _ = writeln!(out, "{}", help(cat));
             1
         }
     }
@@ -185,22 +210,76 @@ fn dispatch(matches: &ArgMatches, cat: &dyn Catalog, out: &mut dyn Write) -> u8 
         Some(("add", m)) => add::run(m, cat, out),
         Some(("export", m)) => export::run(m, cat, out),
         Some(("serve", m)) => serve::run(m, cat, out),
+        Some(("mcp", m)) => mcp::run(m),
+        Some(("guard", m)) => guard::run(m, cat, out),
         Some(("status", m)) => status::run(m, cat, out),
         Some(("validate", m)) => validate::run(m, cat, out),
         Some(("version", _)) => 0,
-        Some(("help", _)) => {
-            let _ = writeln!(out, "{}", cat.help());
-            0
-        }
+        Some(("help", m)) => match m.get_one::<String>("topic") {
+            Some(topic) => command_help(topic, cat, out),
+            None => {
+                let _ = writeln!(out, "{}", help(cat));
+                0
+            }
+        },
         Some((other, _)) => {
             let _ = writeln!(out, "{}\n", p.red(&format!("  {}", cat.unknown_command(other))));
-            let _ = writeln!(out, "{}", cat.help());
+            let _ = writeln!(out, "{}", help(cat));
             1
         }
         None if matches.get_flag("version") => 0,
         None => {
-            let _ = writeln!(out, "{}", cat.help());
+            let _ = writeln!(out, "{}", help(cat));
             0
+        }
+    }
+}
+
+/// The usage text, with the commands under the name the user typed.
+fn help(cat: &dyn Catalog) -> String {
+    let text = format!("{}\n{}", cat.help(), cat.help_more());
+    with_program(&text)
+}
+
+/// Commands written `cyanoplan …` in a help text, under the name the user typed.
+fn with_program(text: &str) -> String {
+    let p = crate::i18n::program();
+    text.replace("    cyanoplan ", &format!("    {p} "))
+        .replace("  cyanoplan ", &format!("  {p} "))
+        .replace("cyanoplan <commande>", &format!("{p} <commande>"))
+        .replace("cyanoplan help <commande>", &format!("{p} help <commande>"))
+}
+
+/// `cyanoplan <commande> … --help`: the command whose help is asked, read
+/// before parsing so that missing required arguments do not get in the way.
+fn help_request(args: &[OsString]) -> Option<String> {
+    let words: Vec<&str> = args
+        .iter()
+        .skip(1)
+        .map_while(|a| a.to_str())
+        .take_while(|a| *a != "--")
+        .collect();
+    let command = words.first()?;
+    if command.starts_with('-') || *command == "help" {
+        return None;
+    }
+    words[1..]
+        .iter()
+        .any(|w| *w == "--help" || *w == "-h")
+        .then(|| (*command).to_string())
+}
+
+/// Prints the detailed help of a command; an unknown one gets the usage.
+fn command_help(topic: &str, cat: &dyn Catalog, out: &mut dyn Write) -> u8 {
+    match cat.command_help(topic) {
+        Some(text) => {
+            let _ = writeln!(out, "{}", with_program(text));
+            0
+        }
+        None => {
+            let _ = writeln!(out, "{}\n", Painter.red(&format!("  {}", cat.unknown_command(topic))));
+            let _ = writeln!(out, "{}", help(cat));
+            1
         }
     }
 }
@@ -226,4 +305,36 @@ fn target_dir(m: &ArgMatches) -> PathBuf {
         .cloned()
         .unwrap_or_else(|| PathBuf::from("."));
     crate::core::fs::resolve(&dir)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_command_has_a_detailed_help() {
+        let cat = catalog(Lang::default());
+        for sub in command().get_subcommands() {
+            let name = sub.get_name();
+            if name == "help" || name == "version" {
+                continue;
+            }
+            let text = cat.command_help(name).unwrap_or_else(|| panic!("no help for {name}"));
+            assert!(text.starts_with(&format!("  cyanoplan {name}")), "{name}");
+            assert!(text.contains("Exemple"), "{name}");
+        }
+    }
+
+    #[test]
+    fn help_is_asked_before_parsing() {
+        let args = |v: &[&str]| v.iter().map(OsString::from).collect::<Vec<_>>();
+        assert_eq!(help_request(&args(&["cyano", "add", "--help"])).as_deref(), Some("add"));
+        assert_eq!(
+            help_request(&args(&["cyano", "validate", "02", "-h"])).as_deref(),
+            Some("validate")
+        );
+        assert_eq!(help_request(&args(&["cyano", "--help"])), None);
+        assert_eq!(help_request(&args(&["cyano", "check"])), None);
+        assert_eq!(help_request(&args(&["cyano", "add", "rg", "--", "-h"])), None);
+    }
 }

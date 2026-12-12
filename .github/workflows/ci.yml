@@ -49,3 +49,15 @@ jobs:
           ./target/release/cyanoplan trace "$RUNNER_TEMP/demo" --check
           ./target/release/cyanoplan export "$RUNNER_TEMP/demo" --output "$RUNNER_TEMP/site"
           test -f "$RUNNER_TEMP/site/index.html"
+
+  action:
+    name: Action GitHub sur le projet d'exemple
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - name: Créer un projet d'exemple dans le dépôt
+        run: cargo run --quiet --locked -- init exemple-ci --name "Démo" --yes
+      - uses: ./
+        with:
+          path: exemple-ci

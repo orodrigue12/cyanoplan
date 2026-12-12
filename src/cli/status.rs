@@ -33,7 +33,7 @@ pub fn run(m: &ArgMatches, cat: &dyn Catalog, out: &mut dyn Write) -> u8 {
     0
 }
 
-fn to_json(r: &StatusReport) -> serde_json::Value {
+pub(crate) fn to_json(r: &StatusReport) -> serde_json::Value {
     let pair = |(covered, total): (usize, usize)| json!({ "covered": covered, "total": total });
     json!({
         "tool": "cyanoplan",

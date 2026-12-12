@@ -67,7 +67,14 @@ cyanoplan validate 02              # passe 02-regles-metier à « validated » s
 cyanoplan export                   # site statique de la conception dans site/
 cyanoplan export --pdf             # en plus, la conception complète en PDF
 cyanoplan serve                    # aperçu sur http://127.0.0.1:4000, rechargé à chaque modification
+cyanoplan guard --since main       # garde avant le code (erreurs, matrice, couches validées modifiées)
+cyanoplan guard --install-hook     # la même garde en hook git pre-commit
+cyanoplan mcp                      # serveur MCP pour les agents IA (stdio)
 ```
+
+`cyano` est le raccourci de `cyanoplan`, installé en même temps : `cyano check`, `cyano serve`, `cyano add rg "Titre"`.
+
+Chaque commande a son aide détaillée (options, codes de sortie, exemples) : `cyano check --help` ou `cyano help check`.
 
 ### Ajouter un élément
 
@@ -111,6 +118,52 @@ Les diagrammes Mermaid sont dessinés sans réseau : Mermaid est intégré au bi
 `cyanoplan export --pdf` écrit aussi `site/conception.html`, toute la conception sur une page imprimable, et la convertit en `site/conception.pdf` avec Chrome, Chromium ou Edge s'il est installé (`CYANOPLAN_BROWSER=/chemin/du/navigateur` pour en choisir un). Sans navigateur, ouvre `conception.html` et imprime-la en PDF.
 
 `cyanoplan serve` sert le même site sur `http://127.0.0.1:4000` (`--port`, `--open`) et recharge la page à chaque modification de `docs/`. Ajoute `site/` à ton `.gitignore` si tu ne veux pas versionner le site.
+
+### La garde avant le code
+
+`cyanoplan guard` répond à une question : peut-on coder sur cette conception ? Elle échoue si :
+
+- la conception a des erreurs (`check`) ;
+- la matrice de traçabilité n'est pas à jour (`trace --check`) ;
+- avec `--since <ref>`, un fichier d'une couche **validée** a changé depuis cette référence git sans que la couche soit repassée en revue (`cyanoplan validate <couche> --to review`).
+
+`cyanoplan guard --install-hook` l'installe en hook git pre-commit, même si le projet est dans un sous-dossier du dépôt. Un hook existant n'est jamais écrasé sans `--force`.
+
+### Avec les agents IA (MCP)
+
+`cyanoplan mcp` est un serveur [MCP](https://modelcontextprotocol.io) sur stdio. Les projets créés par `init` le déclarent déjà dans `.mcp.json` (Claude Code) et `.cursor/mcp.json` (Cursor), avec un skill Claude (`.claude/skills/cyanoplan/`) qui explique quand s'en servir.
+
+| Outil | Rôle |
+|---|---|
+| `get_element` | Un élément, sa définition et tous ses liens |
+| `search` | Éléments dont l'identifiant ou le titre contient un texte |
+| `neighbourhood` | Voisinage d'un élément dans le graphe (profondeur 1 à 3) |
+| `add` | Ajoute un élément avec l'identifiant libre suivant (`dry_run` pour voir avant) |
+| `trace` | Régénère la matrice (ou vérifie seulement) |
+| `check` | Vérifications de la conception |
+| `status` | Avancement des couches et couverture |
+
+Les fichiers de `docs/` sont aussi exposés comme ressources. Il n'y a pas d'outil pour valider une couche : c'est une décision humaine. Le serveur suit la version 2026-07-28 du protocole et reste compatible avec les clients plus anciens.
+
+### Dans GitHub Actions
+
+```yaml
+on: pull_request
+permissions:
+  contents: read
+  security-events: write   # seulement avec sarif: true
+jobs:
+  conception:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: orodrigue12/cyanoplan@main   # une version publiée dès la v1.0
+        with:
+          path: .          # dossier qui contient cyanoplan.json
+          sarif: true      # résultats de check dans l'onglet Security
+```
+
+L'action installe Cyanoplan depuis ses sources, lance la garde par rapport à la base de la pull request (`since` pour une autre référence) et peut envoyer le rapport SARIF à GitHub code scanning.
 
 ### Ce que vérifie `check`
 
@@ -204,7 +257,8 @@ Serveurs MCP utiles pour les agents : **LikeC4** (`@likec4/mcp`), **Figma** (`ht
 
 ```
 mon-projet/
-├── CLAUDE.md · AGENTS.md · .cursor/rules/ · .claude/commands/
+├── CLAUDE.md · AGENTS.md · .cursor/rules/ · .claude/commands/ · .claude/skills/cyanoplan/
+├── .mcp.json · .cursor/mcp.json     ← serveurs MCP cyanoplan et LikeC4
 ├── .vscode/extensions.json
 ├── cyanoplan.json                  ← configuration et état de la conception
 └── docs/
@@ -245,7 +299,7 @@ Les fichiers générés contiennent un **exemple fil rouge** (gestion de command
 - [x] Moteur de traçabilité : `check` sur un graphe, sorties JSON et SARIF, `cyanoplan graph`, `cyanoplan trace` (v0.3.0)
 - [x] Profils de projet (web, mobile, API, SaaS, entreprise), `init` interactif, `add`, `status`, `validate` (v0.4.0)
 - [x] `cyanoplan export` (site statique hors ligne, PDF) et `cyanoplan serve` (v0.5.0)
-- [ ] Serveur MCP Cyanoplan, `cyanoplan guard`, GitHub Action
+- [x] Serveur MCP Cyanoplan, `cyanoplan guard`, GitHub Action, skill Claude, raccourci `cyano` (v0.6.0)
 - [ ] Extension VS Code / Cursor
 - [ ] Site de documentation et version 1.0
 
