@@ -757,3 +757,103 @@ fn every_command_explains_itself() {
     assert_eq!(code, 1);
     assert!(out.contains("Commande inconnue : inconnue"), "{out}");
 }
+
+#[test]
+fn the_complete_example_stays_complete() {
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/epicerie");
+    let (out, code) = run(&["check", s(&example)]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("Conception cohérente et traçable"), "{out}");
+    let (out, code) = run(&["guard", s(&example)]);
+    assert_eq!(code, 0, "{out}");
+    let (json, _) = run(&["status", s(&example), "--format", "json"]);
+    let status: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert!(
+        status["layers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|l| l["status"] == "validated"),
+        "{json}"
+    );
+    for (name, pair) in status["coverage"].as_object().unwrap() {
+        assert_eq!(pair["covered"], pair["total"], "{name}");
+    }
+    let (out, code) = run(&["validate", "02", s(&example)]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("déjà au statut validated"), "{out}");
+}
+
+/// Compares a generated documentation page with the one in `website/`, or
+/// rewrites it with `UPDATE_GOLDEN=1`.
+fn assert_doc_page(rel: &str, expected: &str) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("website").join(rel);
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        fs::write(&path, expected).unwrap();
+        return;
+    }
+    let actual = fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
+    assert!(
+        actual == expected,
+        "website/{rel} ne correspond plus à l'aide intégrée : UPDATE_GOLDEN=1 cargo test --test cli"
+    );
+}
+
+const DOC_NOTICE: &str = "<!-- Page générée à partir de l'aide intégrée (UPDATE_GOLDEN=1 cargo test --test cli). Ne pas modifier à la main. -->\n\n";
+
+#[test]
+fn the_command_reference_matches_the_built_in_help() {
+    let commands = [
+        "init", "check", "trace", "graph", "export", "serve", "add", "status", "validate", "guard", "mcp", "lsp",
+    ];
+    let (overview, _) = run(&["help"]);
+    for line in overview.lines().filter(|l| l.trim_start().starts_with("cyanoplan ")) {
+        let name = line.split_whitespace().nth(1).unwrap();
+        assert!(
+            name == "help" || commands.contains(&name),
+            "commande non documentée : {name}"
+        );
+    }
+    let mut page = format!(
+        "{DOC_NOTICE}# Commandes\n\nChaque commande s'écrit `cyanoplan` ou, en plus court, `cyano`. Cette page reprend l'aide intégrée : `cyano <commande> --help` affiche le même texte dans le terminal.\n"
+    );
+    for name in commands {
+        let (help, code) = run(&["help", name]);
+        assert_eq!(code, 0);
+        let body: Vec<&str> = help
+            .lines()
+            .skip_while(|l| !l.trim_start().starts_with("cyanoplan "))
+            .collect();
+        let body = body
+            .iter()
+            .map(|l| l.strip_prefix("  ").unwrap_or(l))
+            .collect::<Vec<_>>()
+            .join("\n");
+        page.push_str(&format!("\n## {name}\n\n```text\n{}\n```\n", body.trim_end()));
+    }
+    assert_doc_page("reference/commandes.md", &page);
+}
+
+#[test]
+fn the_check_reference_matches_the_checks() {
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/epicerie");
+    let (sarif, _) = run(&["check", s(&example), "--format", "sarif"]);
+    let sarif: serde_json::Value = serde_json::from_str(&sarif).unwrap();
+    let mut page = format!(
+        "{DOC_NOTICE}# Vérifications\n\n`cyano check` lit tous les fichiers de `docs/`, construit le graphe de traçabilité puis applique ces vérifications. Le niveau de chacune se règle dans `cyanoplan.json` : voir [Configuration](./configuration).\n\n::: v-pre\n| Vérification | Niveau par défaut | Ce qui est vérifié |\n|---|---|---|\n"
+    );
+    for rule in sarif["runs"][0]["tool"]["driver"]["rules"].as_array().unwrap() {
+        let level = match rule["defaultConfiguration"]["level"].as_str().unwrap() {
+            "error" => "erreur",
+            "warning" => "avertissement",
+            _ => "info",
+        };
+        page.push_str(&format!(
+            "| `{}` | {level} | {} |\n",
+            rule["id"].as_str().unwrap(),
+            rule["shortDescription"]["text"].as_str().unwrap()
+        ));
+    }
+    page.push_str(":::\n\n`check` sort avec le code 1 dès qu'il reste une erreur ; les avertissements et les informations ne le font pas échouer.\n");
+    assert_doc_page("reference/verifications.md", &page);
+}

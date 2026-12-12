@@ -2,6 +2,7 @@
 // the commands of the command line and a side view of the design layers.
 
 import { execFile, spawn, ChildProcess } from "node:child_process";
+import { existsSync } from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { LanguageClient, LanguageClientOptions, ServerOptions } from "vscode-languageclient/node";
@@ -26,9 +27,13 @@ export const TYPES: { id: string; label: string }[] = [
 ];
 
 /** Path of the `cyanoplan` binary: the setting, or the one in PATH. */
+/** Binary shipped inside the platform-specific package, if any. */
+let bundled: string | undefined;
+
+/** The `cyanoplan.path` setting, else the bundled binary, else `cyanoplan` from the PATH. */
 function binary(): string {
   const configured = vscode.workspace.getConfiguration("cyanoplan").get<string>("path", "").trim();
-  return configured || "cyanoplan";
+  return configured || bundled || "cyanoplan";
 }
 
 interface Run {
@@ -260,6 +265,8 @@ export interface Api {
 }
 
 export function activate(context: vscode.ExtensionContext): Api {
+  const shipped = path.join(context.extensionPath, "bin", process.platform === "win32" ? "cyanoplan.exe" : "cyanoplan");
+  bundled = existsSync(shipped) ? shipped : undefined;
   output = vscode.window.createOutputChannel("Cyanoplan", { log: true });
   const tree = new DesignTree(currentDesign);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 10);

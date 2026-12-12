@@ -1,0 +1,20 @@
+@startsalt ECR-001-catalogue
+' ECR-001 — Catalogue de la boutique · PER-02 · UC-001
+' Wireframe basse fidélité en PlantUML Salt (aperçu avec l'extension PlantUML)
+{+
+  {* ← Retour | <b>Épicerie Awa</b> | 🛒 Panier (2) }
+  ==
+  { "Rechercher un produit       " | [🔍] }
+  ..
+  {#
+    <b>Produit</b> | <b>Prix</b> | <b>Quantité</b> | .
+    Riz 5 kg | 4 500 FCFA | { [-] | "2 " | [+] } | [Ajouter]
+    Huile 1 L | 1 500 FCFA | { [-] | "1 " | [+] } | [Ajouter]
+    Sucre 1 kg | 900 FCFA | <i>Indisponible</i> | .
+  }
+  ..
+  <i>Quantité entre 1 et 99 par produit (RG-001)</i>
+  ==
+  [        Voir le panier · 13 500 FCFA        ]
+}
+@endsalt

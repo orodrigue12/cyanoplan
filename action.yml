@@ -23,9 +23,33 @@ runs:
   steps:
     - name: Installer Cyanoplan
       shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
-        cargo install --locked --quiet --path "$GITHUB_ACTION_PATH" --root "$RUNNER_TEMP/cyanoplan" --bin cyanoplan
-        echo "$RUNNER_TEMP/cyanoplan/bin" >> "$GITHUB_PATH"
+        # The published binary of this version of the action if there is one,
+        # otherwise a build from the action's sources.
+        dest="$RUNNER_TEMP/cyanoplan/bin"
+        mkdir -p "$dest"
+        version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$GITHUB_ACTION_PATH/Cargo.toml" | head -1)
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) target=x86_64-unknown-linux-musl ;;
+          Linux-ARM64) target=aarch64-unknown-linux-musl ;;
+          macOS-X64) target=x86_64-apple-darwin ;;
+          macOS-ARM64) target=aarch64-apple-darwin ;;
+          *) target="" ;;
+        esac
+        archive="cyanoplan-$version-$target.tar.gz"
+        if [ -n "$target" ] && gh release download "v$version" --repo orodrigue12/cyanoplan \
+             --pattern "$archive" --pattern SHA256SUMS --dir "$RUNNER_TEMP" 2>/dev/null \
+           && (cd "$RUNNER_TEMP" && grep " $archive\$" SHA256SUMS | shasum -a 256 -c -); then
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          cp "$RUNNER_TEMP/cyanoplan-$version-$target/cyanoplan" "$dest/"
+        else
+          echo "Pas de binaire publié pour v$version ($RUNNER_OS-$RUNNER_ARCH) : compilation depuis les sources."
+          cargo install --locked --quiet --path "$GITHUB_ACTION_PATH" --root "$RUNNER_TEMP/cyanoplan" --bin cyanoplan
+        fi
+        echo "$dest" >> "$GITHUB_PATH"
+        "$dest/cyanoplan" version
 
     - name: Rapport SARIF
       if: inputs.sarif == 'true'

@@ -6,6 +6,23 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+## [1.0.0] — 2026-12-12
+
+Première version stable : la syntaxe des fichiers, les identifiants, les commandes, leurs options et leurs codes de sortie, les sorties JSON et SARIF, les outils MCP et `cyanoplan.json` ne changeront plus de façon incompatible avant la 2.0.
+
+### Ajouté
+
+- **Site de documentation** (`website/`, VitePress, ADR-0015) : guide, référence des commandes et des vérifications générée depuis l'aide intégrée et vérifiée par les tests, intégrations, publié sur GitHub Pages.
+- **Exemple complet** `examples/epicerie` : les huit couches validées, couverture complète, décisions prises ; publié comme démo et vérifié par les tests.
+- **Distribution** (ADR-0008) : binaires Linux, macOS et Windows (x64 et arm64) avec `SHA256SUMS`, crate sur crates.io, paquet npm `cyanoplan` (lanceur et un paquet par plateforme, avec provenance), extension VS Code / Cursor par plateforme avec le binaire inclus, sur le Marketplace et Open VSX. Un tag `vX.Y.Z` publie tout.
+- La GitHub Action utilise le binaire publié de sa version au lieu de compiler ; le tag `v1` suit la dernière 1.x.
+- Contact de la communauté et de la sécurité dans `CODE_OF_CONDUCT.md` et `SECURITY.md`.
+
+### Modifié
+
+- `validate` sur une couche déjà au statut demandé le dit et ne réécrit plus `cyanoplan.json`.
+- L'extension utilise le binaire qu'elle contient ; `cyanoplan.path` reste prioritaire.
+
 ## [0.7.0] — 2026-12-12
 
 ### Ajouté

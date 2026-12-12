@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "cyanoplan": {
+      "command": "npx",
+      "args": ["-y", "cyanoplan", "mcp"]
+    },
+    "likec4": {
+      "command": "npx",
+      "args": ["-y", "@likec4/mcp"],
+      "env": {
+        "LIKEC4_WORKSPACE": "docs/04-architecture"
+      }
+    }
+  }
+}

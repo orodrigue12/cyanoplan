@@ -1,0 +1,21 @@
+@startsalt ECR-003-suivi
+' ECR-003 — Suivi de commande · PER-02 · UC-003 · RG-005, RG-006
+{+
+  {* ← Mes commandes | <b>Commande n° 1042</b> }
+  ==
+  { <b>Statut</b> | Acceptée par la boutique }
+  { Prête vers | 17 h 30 (estimation) }
+  ..
+  {#
+    <b>Étape</b> | <b>Heure</b>
+    Soumise | 16 h 05
+    Acceptée | 16 h 12
+    Prête | —
+    Retirée | —
+  }
+  ..
+  <i>Sans réponse de la boutique 2 h après la soumission, la commande est annulée (RG-006).</i>
+  ==
+  [        Voir le détail de la commande        ]
+}
+@endsalt

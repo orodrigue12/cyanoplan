@@ -2,7 +2,7 @@
   "name": "cyanoplan",
   "displayName": "Cyanoplan",
   "description": "Conception logicielle Cyanoplan dans l'éditeur : problèmes en direct, survol, navigation et complétion des identifiants, vue des couches, commandes.",
-  "version": "0.7.0",
+  "version": "1.0.0",
   "publisher": "cyanoplan",
   "license": "MIT",
   "repository": {
@@ -119,7 +119,7 @@
         "cyanoplan.path": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Chemin du binaire `cyanoplan`. Vide : celui du `PATH`."
+          "markdownDescription": "Chemin du binaire `cyanoplan`. Vide : celui fourni avec l'extension, sinon celui du `PATH`."
         }
       }
     }
@@ -130,7 +130,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test",
     "test": "npm run build && npm run build:test && node scripts/test.mjs",
-    "package": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js --minify && vsce package --no-dependencies"
+    "bundle": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js --minify",
+    "package": "npm run bundle && vsce package --no-dependencies",
+    "package:platforms": "node scripts/package-platforms.mjs"
   },
   "dependencies": {
     "vscode-languageclient": "12.0.0"

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Processus : traitement d'une commande (UC-002). Ouvrir avec l'extension « BPMN/DMN Editor » ou demo.bpmn.io pour ajouter la mise en page graphique. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="traitement_commande_def"
+             targetNamespace="https://cyanoplan.dev/bpmn">
+  <process id="traitement_commande" name="Traitement d'une commande" isExecutable="false">
+    <startEvent id="debut" name="Commande soumise (EVT-001)" />
+    <sequenceFlow id="f1" sourceRef="debut" targetRef="examiner" />
+    <userTask id="examiner" name="Examiner la commande (PER-01)" />
+    <sequenceFlow id="f2" sourceRef="examiner" targetRef="decision" />
+    <exclusiveGateway id="decision" name="Disponible ?" />
+    <sequenceFlow id="f3" name="Oui" sourceRef="decision" targetRef="accepter" />
+    <sequenceFlow id="f4" name="Non" sourceRef="decision" targetRef="refuser" />
+    <userTask id="accepter" name="Accepter (RG-003)" />
+    <userTask id="refuser" name="Refuser avec motif (RG-004)" />
+    <sequenceFlow id="f5" sourceRef="accepter" targetRef="preparer" />
+    <userTask id="preparer" name="Préparer et marquer prête (RG-005)" />
+    <sequenceFlow id="f6" sourceRef="preparer" targetRef="fin_prete" />
+    <endEvent id="fin_prete" name="Commande prête (EVT-003)" />
+    <sequenceFlow id="f7" sourceRef="refuser" targetRef="fin_refusee" />
+    <endEvent id="fin_refusee" name="Commande refusée (EVT-004)" />
+    <boundaryEvent id="delai" name="2 h sans traitement (RG-006)" attachedToRef="examiner">
+      <timerEventDefinition><timeDuration>PT2H</timeDuration></timerEventDefinition>
+    </boundaryEvent>
+    <sequenceFlow id="f8" sourceRef="delai" targetRef="fin_expiree" />
+    <endEvent id="fin_expiree" name="Commande expirée (EVT-005)" />
+  </process>
+</definitions>

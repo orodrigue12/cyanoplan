@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyanoplan.dev/schemas/order.schema.json",
+  "title": "Order",
+  "description": "ENT-001 Commande — représentation échangée par l'API et les événements",
+  "type": "object",
+  "required": ["id", "reference", "status", "lines", "total"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "reference": { "type": "string", "pattern": "^CMD-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["SUBMITTED", "ACCEPTED", "REJECTED", "READY", "PICKED_UP", "CANCELLED"]
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["productId", "quantity", "unitPrice"],
+        "properties": {
+          "productId": { "type": "string", "format": "uuid" },
+          "quantity": { "type": "integer", "minimum": 1, "maximum": 99, "description": "RG-001" },
+          "unitPrice": { "$ref": "#/$defs/money" }
+        }
+      }
+    },
+    "total": { "$ref": "#/$defs/money", "description": "RG-002" },
+    "serviceFee": { "$ref": "#/$defs/money", "description": "RG-007" },
+    "rejectReason": { "type": "string", "minLength": 1, "description": "RG-004" }
+  },
+  "$defs": {
+    "money": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "integer" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+      }
+    }
+  }
+}

@@ -25,7 +25,12 @@ pub fn run(m: &ArgMatches, cat: &dyn Catalog, out: &mut dyn Write) -> u8 {
             return 1;
         }
     };
-    if let Err(e) = fs::write(project.root().join(CONFIG_FILE), &v.config_text) {
+    let unchanged = v.from.as_deref() == Some(v.to.as_str());
+    if let Err(e) = if unchanged {
+        Ok(())
+    } else {
+        fs::write(project.root().join(CONFIG_FILE), &v.config_text)
+    } {
         let _ = writeln!(
             out,
             "{}\n",

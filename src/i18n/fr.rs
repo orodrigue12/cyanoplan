@@ -275,6 +275,9 @@ impl Catalog for French {
     }
 
     fn validate_done(&self, layer: &str, from: Option<&str>, to: &str) -> String {
+        if from == Some(to) {
+            return format!("✔ {layer} est déjà au statut {to} (cyanoplan.json inchangé)");
+        }
         format!("✔ {layer} : {} → {to} (cyanoplan.json mis à jour)", from.unwrap_or("—"))
     }
 

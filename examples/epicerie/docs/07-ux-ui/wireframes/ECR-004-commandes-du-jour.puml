@@ -1,0 +1,17 @@
+@startsalt ECR-004-commandes-du-jour
+' ECR-004 — Commandes du jour · PER-01 · UC-002 · RG-003, RG-006
+{+
+  {* <b>Épicerie Awa</b> | Commandes du jour | 🔔 3 }
+  ==
+  { [À traiter (3)] | [Acceptées (2)] | [Prêtes (1)] }
+  ..
+  {#
+    <b>N°</b> | <b>Client</b> | <b>Soumise</b> | <b>Total</b> | .
+    1045 | Ibrahim | il y a 10 min | 13 600 FCFA | [Ouvrir]
+    1044 | Mariam | il y a 45 min | 6 200 FCFA | [Ouvrir]
+    1043 | Ousmane | il y a 1 h 40 | 2 900 FCFA | [Ouvrir]
+  }
+  ..
+  <i>1043 sera annulée dans 20 min si elle n'est pas traitée (RG-006).</i>
+}
+@endsalt

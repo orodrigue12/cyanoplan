@@ -79,3 +79,43 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run package
+
+  npm:
+    name: Paquet npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: cargo build --locked
+      - name: Paquets du lanceur et de la plateforme, installés comme depuis le registre
+        run: |
+          mkdir -p bin/x86_64-unknown-linux-musl
+          cp target/debug/cyanoplan bin/x86_64-unknown-linux-musl/
+          node npm/scripts/prepare.mjs 0.0.0-ci bin npm/dist
+          (cd npm/dist/cli-linux-x64 && npm pack --pack-destination ..)
+          (cd npm/dist/cyanoplan && npm pack --pack-destination ..)
+          mkdir essai && cd essai && npm init -y > /dev/null
+          npm install --no-audit --no-fund ../npm/dist/cyanoplan-cli-linux-x64-0.0.0-ci.tgz ../npm/dist/cyanoplan-0.0.0-ci.tgz
+          npx cyano init demo --yes
+          npx cyanoplan check demo
+          npx cyano help check | grep -q "cyano check"
+
+  website:
+    name: Documentation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build

@@ -1,0 +1,18 @@
+{
+  "project": "Épicerie en ligne",
+  "profile": "web",
+  "cyanoplanVersion": "1.0.0",
+  "createdAt": "2026-12-12",
+  "language": "fr",
+  "layers": {
+    "00-vision": "validated",
+    "01-domaine": "validated",
+    "02-regles-metier": "validated",
+    "03-uml": "validated",
+    "04-architecture": "validated",
+    "05-donnees": "validated",
+    "06-api": "validated",
+    "07-ux-ui": "validated"
+  },
+  "statusValues": ["draft", "review", "validated"]
+}

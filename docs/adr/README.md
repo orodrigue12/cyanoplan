@@ -19,3 +19,4 @@ Chaque dépendance du binaire est justifiée ici.
 | [ADR-0012](0012-mermaid-embarque.md) | Mermaid embarqué dans le binaire | accepté |
 | [ADR-0013](0013-serveur-mcp.md) | Serveur MCP écrit sans SDK | accepté |
 | [ADR-0014](0014-integration-editeurs.md) | Intégration aux éditeurs : serveur de langage dans le binaire, extension fine | accepté |
+| [ADR-0015](0015-site-documentation.md) | Site de documentation avec VitePress | accepté |

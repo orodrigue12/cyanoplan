@@ -1,0 +1,59 @@
+name: Documentation
+
+# Publishes website/ (VitePress) on GitHub Pages, with the complete example
+# exported by `cyanoplan export` under /demo/.
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", "examples/**", "src/**", "assets/**", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Construire le site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Vérifier que la référence suit l'aide intégrée
+        run: cargo test --locked --test cli the_
+      - name: Construire la documentation
+        working-directory: website
+        run: |
+          npm ci
+          npm run build
+      - name: Installer PlantUML (diagrammes de la démo)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends plantuml
+      - name: Exporter la démo
+        run: cargo run --locked --release -- export examples/epicerie --output website/.vitepress/dist/demo
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/.vitepress/dist
+
+  deploy:
+    name: Publier
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

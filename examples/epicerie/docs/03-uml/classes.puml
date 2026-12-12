@@ -1,0 +1,70 @@
+@startuml classes
+' Modèle de domaine — doit rester cohérent avec 01-domaine/context-map.cml
+' Réf. : ENT-001 Commande, ENT-002 Boutique, ENT-003 Produit
+title Diagramme de classes du domaine
+hide empty members
+skinparam classAttributeIconSize 0
+
+package "Commande (core)" {
+  class Order <<aggregate root>> <<ENT-001>> {
+    - id : OrderId
+    - reference : String
+    - status : OrderStatus
+    - submittedAt : DateTime
+    + total() : Money
+    + accept() : void
+    + reject(reason : String) : void
+    + markReady() : void
+    + expire() : void
+  }
+
+  class OrderLine <<entity>> {
+    - productId : ProductId
+    - quantity : int
+    - unitPrice : Money
+    + subtotal() : Money
+  }
+
+  enum OrderStatus {
+    SUBMITTED
+    ACCEPTED
+    REJECTED
+    READY
+    PICKED_UP
+    CANCELLED
+  }
+
+  class Money <<value object>> {
+    - amount : long
+    - currency : String
+  }
+}
+
+package "Catalogue (supporting)" {
+  class Shop <<ENT-002>> {
+    - id : ShopId
+    - name : String
+  }
+  class Product <<ENT-003>> {
+    - id : ProductId
+    - name : String
+    - price : Money
+    - available : boolean
+  }
+}
+
+Order "1" *-- "1..*" OrderLine : lines
+Order --> OrderStatus
+Order "*" --> "1" Shop : passée auprès de
+OrderLine "*" --> "1" Product : référence
+Shop "1" o-- "*" Product
+
+note right of OrderLine
+  Invariant RG-001 :
+  1 <= quantity <= 99
+end note
+note bottom of Order
+  Invariant RG-002 :
+  total = Σ lines.subtotal()
+end note
+@enduml

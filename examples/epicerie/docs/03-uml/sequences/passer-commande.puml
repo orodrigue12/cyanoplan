@@ -1,0 +1,33 @@
+@startuml passer-commande
+' Réf. : UC-001, RG-001, RG-002, RG-007, EVT-001
+title UC-001 — Passer une commande
+autonumber
+
+actor "Client" as C
+participant "App mobile" as App
+participant "API Commandes" as API
+participant "Order\n<<aggregate>>" as O
+database "Base de données" as DB
+queue "Bus d'événements" as Bus
+
+C -> App : Valider le panier
+App -> API : POST /orders {shopId, lines}
+activate API
+API -> O : create(lines)
+activate O
+O -> O : vérifier quantités (RG-001)
+O -> O : calculer total (RG-002)
+O -> O : calculer frais (RG-007)
+O --> API : Order(SUBMITTED)
+deactivate O
+API -> DB : save(order)
+API -> Bus : publish OrderSubmitted (EVT-001)
+API --> App : 201 Created {orderId, total}
+deactivate API
+App --> C : Confirmation + numéro de commande
+
+alt quantité invalide (RG-001)
+  O --> API : erreur QUANTITE_INVALIDE
+  API --> App : 422 Unprocessable Entity
+end
+@enduml

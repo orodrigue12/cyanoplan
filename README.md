@@ -19,6 +19,8 @@ Au XIXᵉ siècle, les architectes et les ingénieurs reproduisaient leurs plans
 
 Tout est **traçable** : chaque élément porte un identifiant (`RG-001`, `UC-001`, `ENT-001`…) et les fichiers se référencent entre eux. Une matrice de traçabilité relie les besoins aux règles, aux modèles et aux tests.
 
+📖 **Documentation : <https://orodrigue12.github.io/cyanoplan/>** · 🧪 **[Démo](https://orodrigue12.github.io/cyanoplan/demo/)** : la conception complète d'une épicerie en ligne ([`examples/epicerie`](examples/epicerie)).
+
 ---
 
 ## Démarrage rapide
@@ -26,16 +28,12 @@ Tout est **traçable** : chaque élément porte un identifiant (`RG-001`, `UC-00
 Cyanoplan est un binaire unique, écrit en Rust, qui fonctionne hors ligne : le template est intégré au binaire.
 
 ```bash
-# Depuis le dépôt cloné (Rust 1.86 ou plus récent)
-cargo run -- init ../mon-projet --name "Mon Projet" --profile web
-
-# Ou installé depuis les sources
-cargo install --path .
-cyanoplan init mon-projet --name "Mon Projet"
-
-# (après publication) via npm, crates.io ou les binaires de GitHub Releases
-npx cyanoplan init mon-projet --name "Mon Projet"
+npx cyanoplan init mon-projet --name "Mon Projet"   # sans rien installer (Node 18+)
+npm install --save-dev cyanoplan                    # dans un projet JavaScript
+cargo install cyanoplan                             # avec Rust
 ```
+
+Les binaires de Linux, macOS et Windows (x64 et arm64) sont aussi sur la page [Releases](https://github.com/orodrigue12/cyanoplan/releases), avec leurs sommes de contrôle. Depuis les sources : `cargo install --path .` (Rust 1.86 ou plus récent).
 
 Sans `--name` ni `--profile`, `init` pose les questions dans le terminal (nom, profil, confirmation). Avec `--yes`, ou hors d'un terminal (CI, script), il prend les valeurs par défaut sans rien demander.
 
@@ -157,13 +155,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: orodrigue12/cyanoplan@main   # une version publiée dès la v1.0
+      - uses: orodrigue12/cyanoplan@v1
         with:
           path: .          # dossier qui contient cyanoplan.json
           sarif: true      # résultats de check dans l'onglet Security
 ```
 
-L'action installe Cyanoplan depuis ses sources, lance la garde par rapport à la base de la pull request (`since` pour une autre référence) et peut envoyer le rapport SARIF à GitHub code scanning.
+L'action télécharge le binaire publié de sa version (somme de contrôle vérifiée), lance la garde par rapport à la base de la pull request (`since` pour une autre référence) et peut envoyer le rapport SARIF à GitHub code scanning.
 
 ### Ce que vérifie `check`
 
@@ -245,7 +243,7 @@ L'extension **Cyanoplan** pour VS Code et Cursor (`editors/vscode/`) apporte dan
 - une vue « Conception » avec les couches et leurs statuts ;
 - les commandes de Cyanoplan dans la palette.
 
-Elle s'appuie sur `cyanoplan lsp`, le serveur de langage intégré au binaire. Tant qu'elle n'est pas publiée, construis le `.vsix` avec `npm run package` dans `editors/vscode/`, puis installe-le avec « Extensions : Installer à partir d'un VSIX… ».
+Installe-la depuis le Marketplace de VS Code ou depuis Open VSX (Cursor, VSCodium) : elle contient le binaire de ta plateforme. Elle s'appuie sur `cyanoplan lsp`, le serveur de langage intégré au binaire.
 
 Le même serveur marche dans les autres éditeurs, par exemple dans Neovim :
 
@@ -319,7 +317,7 @@ Les fichiers générés contiennent un **exemple fil rouge** (gestion de command
 - [x] `cyanoplan export` (site statique hors ligne, PDF) et `cyanoplan serve` (v0.5.0)
 - [x] Serveur MCP Cyanoplan, `cyanoplan guard`, GitHub Action, skill Claude, raccourci `cyano` (v0.6.0)
 - [x] Serveur de langage `cyanoplan lsp` et extension VS Code / Cursor (v0.7.0)
-- [ ] Site de documentation et version 1.0
+- [x] Site de documentation, exemple complet, distribution (binaires, crates.io, npm, Marketplace, Open VSX) et version 1.0.0
 
 ## Contribuer
 
@@ -329,7 +327,7 @@ Les contributions sont bienvenues : nouveaux templates, profils de projet, véri
 cargo fmt --all && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-Les choix techniques du dépôt sont tracés dans [`docs/adr/`](docs/adr/README.md) ; l'historique des versions dans le [CHANGELOG](CHANGELOG.md).
+Le guide détaillé est dans la [documentation](https://orodrigue12.github.io/cyanoplan/). Les choix techniques du dépôt sont tracés dans [`docs/adr/`](docs/adr/README.md) ; l'historique des versions dans le [CHANGELOG](CHANGELOG.md).
 
 ## Licence
 

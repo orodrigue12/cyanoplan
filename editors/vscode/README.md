@@ -12,13 +12,13 @@ La conception logicielle [Cyanoplan](https://github.com/orodrigue12/cyanoplan) d
 - **Barre d'état** : nombre d'erreurs et d'avertissements ; un clic ouvre l'onglet Problèmes.
 - **Commandes** (palette, préfixe « Cyanoplan ») : initialiser une conception, ajouter un élément, vérifier, régénérer la matrice, garde avant le code, avancement des couches, exporter le site, aperçu du site dans l'éditeur.
 
-## Prérequis
-
-Le binaire `cyanoplan` (version 0.7 ou plus récente) doit être installé : dans le `PATH`, ou indiqué par le réglage `cyanoplan.path`. L'extension lance `cyanoplan lsp` ; tout le travail est fait par le binaire, hors ligne.
-
 ## Installation
 
-En attendant la publication sur le Marketplace et sur Open VSX, installe le paquet `.vsix` : palette → « Extensions : Installer à partir d'un VSIX… ». Il fonctionne dans VS Code et dans Cursor.
+Cherche « Cyanoplan » dans les extensions : sur le Marketplace de VS Code, ou sur Open VSX pour Cursor et VSCodium. L'extension contient le binaire `cyanoplan` de ta plateforme (Linux, macOS, Windows, x64 et arm64) : il n'y a rien d'autre à installer. Tout le travail est fait par ce binaire, hors ligne.
+
+Pour utiliser un autre binaire (version 0.7 ou plus récente), indique son chemin dans le réglage `cyanoplan.path`.
+
+Documentation : <https://orodrigue12.github.io/cyanoplan/guide/editeur>.
 
 ## Développement
 
@@ -26,5 +26,5 @@ En attendant la publication sur le Marketplace et sur Open VSX, installe le paqu
 npm install
 npm run typecheck && npm run lint
 npm test        # lance l'extension dans VS Code ou Cursor sur un projet neuf
-npm run package # produit cyanoplan-<version>.vsix
+npm run package # produit cyanoplan-<version>.vsix (sans binaire : celui du PATH est utilisé)
 ```

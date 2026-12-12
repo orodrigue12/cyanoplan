@@ -1,0 +1,193 @@
+name: Publication
+
+# Runs when a version tag (v1.0.0…) is pushed: builds the binaries, creates
+# the GitHub release, then publishes to crates.io, npm, the VS Code
+# Marketplace and Open VSX. The publishing jobs use the « release »
+# environment: add the secrets there (and, if you want, a required reviewer
+# so that nothing is published without a click).
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Vérifier la version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        name: Le tag correspond aux versions du dépôt
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cargo_version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          ext_version=$(node -p 'require("./editors/vscode/package.json").version')
+          echo "tag $version · Cargo.toml $cargo_version · extension $ext_version"
+          test "$version" = "$cargo_version" && test "$version" = "$ext_version"
+          grep -q "^## \[$version\]" CHANGELOG.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+
+  build:
+    name: Binaire ${{ matrix.target }}
+    needs: verify
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+          - { target: aarch64-pc-windows-msvc, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - if: contains(matrix.target, 'linux-musl')
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Archive
+        shell: bash
+        run: |
+          name="cyanoplan-$VERSION-${{ matrix.target }}"
+          dir="target/${{ matrix.target }}/release"
+          mkdir -p "out/${{ matrix.target }}" "pkg/$name"
+          if [[ "${{ matrix.target }}" == *windows* ]]; then
+            cp "$dir/cyanoplan.exe" "$dir/cyano.exe" LICENSE README.md "pkg/$name/"
+            cp "$dir/cyanoplan.exe" "out/${{ matrix.target }}/"
+            (cd pkg && 7z a -tzip "../out/$name.zip" "$name" > /dev/null)
+          else
+            cp "$dir/cyanoplan" "$dir/cyano" LICENSE README.md "pkg/$name/"
+            cp "$dir/cyanoplan" "out/${{ matrix.target }}/"
+            tar -C pkg -czf "out/$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bin-${{ matrix.target }}
+          path: out/
+          if-no-files-found: error
+
+  github:
+    name: Version GitHub
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bin-*
+          path: dist
+          merge-multiple: true
+      - name: Sommes de contrôle et notes
+        run: |
+          cd dist && sha256sum *.tar.gz *.zip > SHA256SUMS && cat SHA256SUMS && cd ..
+          awk -v v="## [$VERSION]" 'index($0, v) == 1 {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: Cyanoplan ${{ env.VERSION }}
+          body_path: notes.md
+          prerelease: ${{ contains(env.VERSION, '-') }}
+          files: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS
+      - name: Déplacer le tag majeur de l'action (v1…)
+        if: ${{ !contains(env.VERSION, '-') }}
+        run: |
+          major="v${VERSION%%.*}"
+          git tag -f "$major" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$major"
+
+  crates:
+    name: crates.io
+    needs: [verify, github]
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  npm:
+    name: npm
+    needs: [verify, github]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write   # provenance
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bin-*
+          path: bin
+          merge-multiple: true
+      - run: node npm/scripts/prepare.mjs "${{ needs.verify.outputs.version }}" bin npm/dist
+      - name: Publier les paquets des plateformes, puis le lanceur
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          tag=$([[ "${{ needs.verify.outputs.version }}" == *-* ]] && echo next || echo latest)
+          for dir in npm/dist/cli-* npm/dist/cyanoplan; do
+            (cd "$dir" && npm publish --access public --provenance --tag "$tag")
+          done
+
+  vscode:
+    name: Extension VS Code / Cursor
+    needs: [verify, github]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write   # .vsix attached to the GitHub release
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bin-*
+          path: bin-release
+          merge-multiple: true
+      - run: npm ci
+      - run: npm run package:platforms -- ../../bin-release ../../vsix
+      - name: VS Code Marketplace
+        run: npx vsce publish --packagePath ../../vsix/*.vsix
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      - name: Open VSX
+        run: for f in ../../vsix/*.vsix; do npx --yes ovsx@1.5.0 publish "$f" -p "$OVSX_PAT"; done
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      - name: Joindre les .vsix à la version GitHub
+        run: gh release upload "$GITHUB_REF_NAME" ../../vsix/*.vsix --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

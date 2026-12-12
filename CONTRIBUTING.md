@@ -30,6 +30,8 @@ cargo test
 - `tests/cli.rs` compare la sortie du binaire à `tests/golden/`. Ne modifie ces fichiers que si tu changes volontairement le comportement, et explique pourquoi dans la PR.
 - Le texte affiché passe par `src/i18n/` : pas de chaîne affichée codée en dur dans les commandes.
 - Modifier `template/` change ce que reçoivent tous les utilisateurs : respecte la syntaxe officielle de chaque langage (PlantUML, LikeC4, Context Mapper, Gherkin, DMN 1.3, BPMN 2.0, DBML, OpenAPI 3.1, AsyncAPI 3.0).
+- `UPDATE_GOLDEN=1 cargo test --test cli` régénère aussi la référence des commandes et des vérifications du site (`website/reference/`) ; une aide modifiée sans sa documentation fait échouer les tests.
+- `examples/epicerie` doit rester complet : toutes les couches validées, sans erreur ni avertissement (un test le vérifie).
 - Ajoute une ligne dans la section « Non publié » de [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Organisation du code
@@ -41,7 +43,25 @@ cargo test
 | `src/checks/` | Une vérification par fichier |
 | `src/templates/` | Template intégré et initialisation |
 | `src/i18n/` | Textes affichés (français, anglais à venir) |
-| `template/` | Fichiers copiés dans les projets |
+| `src/mcp/`, `src/lsp/` | Serveurs MCP et de langage |
+| `template/`, `profiles/` | Fichiers copiés dans les projets, et variantes par profil |
+| `editors/vscode/` | Extension VS Code / Cursor (TypeScript) |
+| `npm/` | Paquet npm : lanceur et paquets par plateforme |
+| `website/` | Site de documentation (VitePress) |
+| `examples/epicerie/` | Exemple complet, publié comme démo |
+
+## Le site de documentation
+
+```bash
+cd website && npm install && npm run dev
+```
+
+## Publier une version
+
+1. Mettre la même version dans `Cargo.toml` (puis `cargo build` pour `Cargo.lock`) et `editors/vscode/package.json`, et une section `## [X.Y.Z]` dans le CHANGELOG.
+2. Pousser un tag `vX.Y.Z`. Le workflow « Publication » construit les binaires, crée la version GitHub, puis publie sur crates.io, npm, le Marketplace et Open VSX.
+
+Les jobs de publication utilisent l'environnement GitHub `release`, qui porte les secrets `CARGO_REGISTRY_TOKEN`, `NPM_TOKEN`, `VSCE_PAT` et `OVSX_PAT`.
 
 ## Code de conduite
 

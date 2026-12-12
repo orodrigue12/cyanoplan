@@ -1,0 +1,19 @@
+@startsalt ECR-002-panier
+' ECR-002 — Panier et total · PER-02 · UC-001 · RG-002, RG-007
+{+
+  {* ← Catalogue | <b>Mon panier</b> }
+  ==
+  {#
+    Riz 5 kg × 2 | 9 000 FCFA | [Retirer]
+    Huile 1 L × 3 | 4 500 FCFA | [Retirer]
+  }
+  ..
+  { Sous-total | 13 500 FCFA }
+  { Frais de service ▸ | 100 FCFA }
+  { <b>Total</b> | <b>13 600 FCFA</b> }
+  ..
+  "Note pour la boutique (facultatif)  "
+  ==
+  [        Soumettre la commande        ]
+}
+@endsalt

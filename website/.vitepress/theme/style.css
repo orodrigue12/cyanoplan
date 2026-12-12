@@ -1,0 +1,28 @@
+:root {
+  --vp-c-brand-1: #1f5f8b;
+  --vp-c-brand-2: #2b76a8;
+  --vp-c-brand-3: #3a8cc4;
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #1f5f8b 20%, #3fa7d6);
+}
+
+.dark {
+  --vp-c-brand-1: #6cb8e6;
+  --vp-c-brand-2: #4fa3d8;
+  --vp-c-brand-3: #3a8cc4;
+}
+
+.demo-link {
+  display: inline-block;
+  margin: 8px 0 16px;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: var(--vp-c-brand-3);
+  color: var(--vp-c-white) !important;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+
+.demo-link:hover {
+  background: var(--vp-c-brand-2);
+}

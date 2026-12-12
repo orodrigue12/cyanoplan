@@ -1,0 +1,22 @@
+@startsalt ECR-005-traitement
+' ECR-005 — Détail et traitement d'une commande · PER-01 · UC-002 · RG-003, RG-004, RG-005
+{+
+  {* ← Commandes du jour | <b>Commande n° 1045</b> | Soumise }
+  ==
+  { Client | Ibrahim }
+  { Note | « Riz bien sec svp » }
+  ..
+  {#
+    Riz 5 kg × 2 | 9 000 FCFA
+    Huile 1 L × 3 | 4 500 FCFA
+    Frais de service | 100 FCFA
+    <b>Total</b> | <b>13 600 FCFA</b>
+  }
+  ==
+  { [  Accepter  ] | [  Refuser  ] }
+  ..
+  { Motif du refus (obligatoire, RG-004) | "Rupture de stock sur le riz   " }
+  ..
+  <i>Après acceptation : bouton « Marquer prête » (RG-005).</i>
+}
+@endsalt

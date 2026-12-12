@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cyanoplan": {
+      "command": "npx",
+      "args": ["-y", "cyanoplan", "mcp"]
+    }
+  }
+}
