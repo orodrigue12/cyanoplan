@@ -1,0 +1,147 @@
+{
+  "name": "cyanoplan",
+  "displayName": "Cyanoplan",
+  "description": "Conception logicielle Cyanoplan dans l'éditeur : problèmes en direct, survol, navigation et complétion des identifiants, vue des couches, commandes.",
+  "version": "0.7.0",
+  "publisher": "cyanoplan",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/orodrigue12/cyanoplan",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "conception",
+    "design",
+    "uml",
+    "traceability",
+    "ddd"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/cyanoplan.json"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "cyanoplan.init",
+        "title": "Initialiser une conception",
+        "category": "Cyanoplan"
+      },
+      {
+        "command": "cyanoplan.add",
+        "title": "Ajouter un élément",
+        "category": "Cyanoplan",
+        "icon": "$(add)"
+      },
+      {
+        "command": "cyanoplan.check",
+        "title": "Vérifier la conception",
+        "category": "Cyanoplan"
+      },
+      {
+        "command": "cyanoplan.trace",
+        "title": "Régénérer la matrice de traçabilité",
+        "category": "Cyanoplan"
+      },
+      {
+        "command": "cyanoplan.guard",
+        "title": "Garde avant le code",
+        "category": "Cyanoplan"
+      },
+      {
+        "command": "cyanoplan.status",
+        "title": "Avancement des couches",
+        "category": "Cyanoplan"
+      },
+      {
+        "command": "cyanoplan.export",
+        "title": "Exporter le site de la conception",
+        "category": "Cyanoplan"
+      },
+      {
+        "command": "cyanoplan.preview",
+        "title": "Aperçu du site de la conception",
+        "category": "Cyanoplan",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "cyanoplan.stopPreview",
+        "title": "Arrêter l'aperçu",
+        "category": "Cyanoplan"
+      },
+      {
+        "command": "cyanoplan.refresh",
+        "title": "Actualiser",
+        "category": "Cyanoplan",
+        "icon": "$(refresh)"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "cyanoplan.design",
+          "name": "Conception",
+          "when": "cyanoplan.active"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "cyanoplan.add",
+          "when": "view == cyanoplan.design",
+          "group": "navigation@1"
+        },
+        {
+          "command": "cyanoplan.preview",
+          "when": "view == cyanoplan.design",
+          "group": "navigation@2"
+        },
+        {
+          "command": "cyanoplan.refresh",
+          "when": "view == cyanoplan.design",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Cyanoplan",
+      "properties": {
+        "cyanoplan.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Chemin du binaire `cyanoplan`. Vide : celui du `PATH`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js --sourcemap",
+    "build:test": "esbuild test/suite.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/test.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "npm run build && npm run build:test && node scripts/test.mjs",
+    "package": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js --minify && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/vscode": "1.91.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

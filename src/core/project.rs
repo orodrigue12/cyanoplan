@@ -18,6 +18,8 @@ pub struct DocFile {
 pub struct Project {
     root: PathBuf,
     docs: Option<Vec<DocFile>>,
+    /// Unsaved texts of files outside `docs/` (an editor's buffers).
+    overlay: std::collections::HashMap<String, String>,
 }
 
 impl Project {
@@ -37,6 +39,24 @@ impl Project {
         Self {
             root: root.to_path_buf(),
             docs,
+            overlay: std::collections::HashMap::new(),
+        }
+    }
+
+    /// Replaces the text of a file with the one an editor holds, saved or
+    /// not (`rel` relative to the root, with `/`).
+    pub fn set_text(&mut self, rel: &str, text: String) {
+        if !rel.starts_with("docs/") {
+            self.overlay.insert(rel.to_string(), text);
+            return;
+        }
+        let docs = self.docs.get_or_insert_with(Vec::new);
+        match docs.iter_mut().find(|f| f.rel == rel) {
+            Some(f) => f.text = text,
+            None => docs.push(DocFile {
+                rel: rel.to_string(),
+                text,
+            }),
         }
     }
 
@@ -66,6 +86,9 @@ impl Project {
 
     /// Text of a file relative to the root; empty if it does not exist.
     pub fn read(&self, rel: &str) -> String {
+        if let Some(text) = self.overlay.get(rel) {
+            return text.clone();
+        }
         read_text(&self.path(rel))
     }
 

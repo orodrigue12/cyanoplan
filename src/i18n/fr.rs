@@ -115,6 +115,8 @@ impl Catalog for French {
         ou si une couche validée a changé depuis REF ; --install-hook l'installe en hook git pre-commit.
     cyanoplan mcp [dossier]
         Serveur MCP (stdio) qui donne aux agents IA l'accès à la conception.
+    cyanoplan lsp
+        Serveur de langage (LSP) pour les éditeurs : problèmes, survol, définition, citations.
     cyanoplan help | version
     Raccourci : cyano (cyano check, cyano serve…).
 "
@@ -612,7 +614,7 @@ Ne valide jamais une couche : c'est une décision humaine (commande « cyanoplan
 
 /// Detailed help of each command. `cyanoplan ` is replaced by the name the
 /// user typed (`cyano `).
-static COMMAND_HELP: [(&str, &str); 11] = [
+static COMMAND_HELP: [(&str, &str); 12] = [
     (
         "init",
         "  cyanoplan init [dossier] [--name \"Nom\"] [--profile PROFIL] [--force] [--yes]
@@ -838,6 +840,25 @@ static COMMAND_HELP: [(&str, &str); 11] = [
 
   Exemple de déclaration (.mcp.json) :
     { \"mcpServers\": { \"cyanoplan\": { \"command\": \"cyanoplan\", \"args\": [\"mcp\"] } } }
+",
+    ),
+    (
+        "lsp",
+        "  cyanoplan lsp [--stdio]
+
+  Serveur de langage (Language Server Protocol) sur l'entrée et la sortie standard, pour les
+  éditeurs : VS Code et Cursor (extension Cyanoplan), Neovim, Zed, Helix, JetBrains…
+  Il est lancé par l'éditeur, pas à la main. Il trouve le projet (dossier qui contient
+  cyanoplan.json) dans les dossiers ouverts, ou au-dessus du premier fichier ouvert.
+
+  Ce qu'il apporte :
+    - les erreurs et avertissements de check, en direct, même sur un fichier non enregistré ;
+    - au survol d'un identifiant : son type, son titre, sa définition et ses citations ;
+    - aller à la définition (F12) et lister les citations (Maj+F12) ;
+    - la complétion des identifiants après RG-, UC-, ENT-…
+
+  Exemple (Neovim) :
+    vim.lsp.start({ name = \"cyanoplan\", cmd = { \"cyanoplan\", \"lsp\" } })
 ",
     ),
 ];

@@ -11,6 +11,7 @@ pub mod export;
 pub mod extract;
 pub mod guard;
 pub mod i18n;
+pub mod lsp;
 pub mod mcp;
 pub mod model;
 pub mod site;

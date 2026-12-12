@@ -1,6 +1,6 @@
 [package]
 name = "cyanoplan"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.86"
 description = "The Software Design Blueprint Framework: design your whole application (vision, domain, business rules, UML, architecture, data, API, UX/UI) as text before implementation, for AI coding agents."

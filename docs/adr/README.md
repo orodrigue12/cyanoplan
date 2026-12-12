@@ -18,3 +18,4 @@ Chaque dépendance du binaire est justifiée ici.
 | [ADR-0011](0011-markdown.md) | Rendu HTML du Markdown avec `pulldown-cmark` | accepté |
 | [ADR-0012](0012-mermaid-embarque.md) | Mermaid embarqué dans le binaire | accepté |
 | [ADR-0013](0013-serveur-mcp.md) | Serveur MCP écrit sans SDK | accepté |
+| [ADR-0014](0014-integration-editeurs.md) | Intégration aux éditeurs : serveur de langage dans le binaire, extension fine | accepté |

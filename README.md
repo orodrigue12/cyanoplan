@@ -236,10 +236,28 @@ Dans **Cursor**, les mêmes règles sont chargées via `.cursor/rules/cyanoplan.
 
 Les agents IA sont instruits pour respecter cette règle (voir `CLAUDE.md` / `AGENTS.md`).
 
+## Dans l'éditeur
+
+L'extension **Cyanoplan** pour VS Code et Cursor (`editors/vscode/`) apporte dans l'éditeur :
+- les problèmes de `check` en direct, même avant d'enregistrer ;
+- le survol, la définition (F12) et les citations (Maj+F12) de chaque identifiant ;
+- la complétion des identifiants ;
+- une vue « Conception » avec les couches et leurs statuts ;
+- les commandes de Cyanoplan dans la palette.
+
+Elle s'appuie sur `cyanoplan lsp`, le serveur de langage intégré au binaire. Tant qu'elle n'est pas publiée, construis le `.vsix` avec `npm run package` dans `editors/vscode/`, puis installe-le avec « Extensions : Installer à partir d'un VSIX… ».
+
+Le même serveur marche dans les autres éditeurs, par exemple dans Neovim :
+
+```lua
+vim.lsp.start({ name = "cyanoplan", cmd = { "cyanoplan", "lsp" }, root_dir = vim.fs.root(0, "cyanoplan.json") })
+```
+
 ## Extensions recommandées (VS Code / Cursor)
 
 | Extension | Usage |
 |---|---|
+| Cyanoplan (`cyanoplan.cyanoplan`) | Problèmes, navigation et complétion des identifiants, vue des couches |
 | PlantUML (`jebbs.plantuml`) | Aperçu des diagrammes UML et wireframes Salt |
 | Markdown Preview Mermaid (`bierner.markdown-mermaid`) | Diagrammes Mermaid dans l'aperçu Markdown |
 | LikeC4 (`likec4.likec4-vscode`) | Architecture C4 avec aperçu live |
@@ -300,7 +318,7 @@ Les fichiers générés contiennent un **exemple fil rouge** (gestion de command
 - [x] Profils de projet (web, mobile, API, SaaS, entreprise), `init` interactif, `add`, `status`, `validate` (v0.4.0)
 - [x] `cyanoplan export` (site statique hors ligne, PDF) et `cyanoplan serve` (v0.5.0)
 - [x] Serveur MCP Cyanoplan, `cyanoplan guard`, GitHub Action, skill Claude, raccourci `cyano` (v0.6.0)
-- [ ] Extension VS Code / Cursor
+- [x] Serveur de langage `cyanoplan lsp` et extension VS Code / Cursor (v0.7.0)
 - [ ] Site de documentation et version 1.0
 
 ## Contribuer

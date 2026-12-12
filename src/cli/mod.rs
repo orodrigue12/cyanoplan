@@ -6,6 +6,7 @@ mod export;
 mod graph;
 mod guard;
 mod init;
+mod lsp;
 mod mcp;
 mod serve;
 mod status;
@@ -150,6 +151,7 @@ fn command() -> Command {
                 .arg(Arg::new("force").long("force").action(ArgAction::SetTrue)),
         )
         .subcommand(sub("mcp").arg(dir()))
+        .subcommand(sub("lsp").arg(Arg::new("stdio").long("stdio").action(ArgAction::SetTrue)))
         .subcommand(Command::new("help").arg(Arg::new("topic").value_name("COMMANDE")))
         .subcommand(Command::new("version"))
 }
@@ -160,7 +162,7 @@ fn machine_output(matches: &ArgMatches) -> bool {
     match matches.subcommand() {
         Some(("check" | "status", m)) => m.get_one::<String>("format").is_some_and(|f| f != "text"),
         Some(("graph", m)) => m.get_one::<PathBuf>("output").is_none(),
-        Some(("mcp", _)) => true,
+        Some(("mcp" | "lsp", _)) => true,
         _ => false,
     }
 }
@@ -211,6 +213,7 @@ fn dispatch(matches: &ArgMatches, cat: &dyn Catalog, out: &mut dyn Write) -> u8 
         Some(("export", m)) => export::run(m, cat, out),
         Some(("serve", m)) => serve::run(m, cat, out),
         Some(("mcp", m)) => mcp::run(m),
+        Some(("lsp", _)) => lsp::run(),
         Some(("guard", m)) => guard::run(m, cat, out),
         Some(("status", m)) => status::run(m, cat, out),
         Some(("validate", m)) => validate::run(m, cat, out),

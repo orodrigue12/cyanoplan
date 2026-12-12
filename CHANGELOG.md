@@ -6,6 +6,20 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+## [0.7.0] — 2026-12-12
+
+### Ajouté
+
+- **`cyanoplan lsp`** : serveur de langage pour les éditeurs (ADR-0014). Il fournit :
+  - les erreurs et avertissements de `check` en direct, même sur un fichier non enregistré ;
+  - le survol d'un identifiant (type, titre, définition, nombre de citations) ;
+  - aller à la définition, lister les citations ;
+  - la complétion des identifiants après `RG-`, `UC-`…
+  Il fonctionne avec tout éditeur LSP (Neovim, Zed, Helix, JetBrains…).
+- **Extension VS Code / Cursor** (`editors/vscode/`) : client de `cyanoplan lsp`, vue « Conception » (couches, statuts, éléments), barre d'état, commandes (initialiser, ajouter un élément, vérifier, matrice, garde, avancement, export, aperçu du site dans l'éditeur). Ses tests tournent dans un vrai éditeur (`npm test`).
+- Le template recommande l'extension `cyanoplan.cyanoplan`.
+- La CI vérifie, analyse et empaquette l'extension.
+
 ## [0.6.0] — 2026-12-08
 
 ### Ajouté
