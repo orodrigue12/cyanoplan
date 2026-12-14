@@ -319,6 +319,11 @@ Les fichiers générés contiennent un **exemple fil rouge** (gestion de command
 - [x] Serveur de langage `cyanoplan lsp` et extension VS Code / Cursor (v0.7.0)
 - [x] Site de documentation, exemple complet, distribution (binaires, crates.io, npm, Marketplace, Open VSX) et version 1.0.0
 
+À venir :
+
+- [ ] Liaison avec Figma : lien de maquette pour chaque écran `ECR` (site, survol dans l'éditeur, vérification), puis `cyano figma` pour vérifier que chaque écran a sa frame et importer les design tokens
+- [ ] Génération automatique d'un MVP à partir d'une conception validée, pour la plateforme choisie (web, mobile, API…) : code de départ qui reprend les noms de la conception, tests issus des scénarios Gherkin (`RG-xxx`), contrats OpenAPI et schéma de données, sans rien inventer hors de la conception
+
 ## Contribuer
 
 Les contributions sont bienvenues : nouveaux templates, profils de projet, vérifications, traductions. Lis le [guide de contribution](CONTRIBUTING.md) et ouvre une issue pour en discuter.
