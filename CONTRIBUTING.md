@@ -61,7 +61,7 @@ cd website && npm install && npm run dev
 1. Mettre la même version dans `Cargo.toml` (puis `cargo build` pour `Cargo.lock`) et `editors/vscode/package.json`, et une section `## [X.Y.Z]` dans le CHANGELOG.
 2. Pousser un tag `vX.Y.Z`. Le workflow « Publication » construit les binaires, crée la version GitHub, puis publie sur crates.io, npm, le Marketplace et Open VSX.
 
-Les jobs de publication utilisent l'environnement GitHub `release`, qui porte les secrets `CARGO_REGISTRY_TOKEN`, `NPM_TOKEN`, `VSCE_PAT` et `OVSX_PAT`.
+Les jobs de publication utilisent l'environnement GitHub `release`, qui porte les secrets `CARGO_REGISTRY_TOKEN`, `NPM_TOKEN` et `OVSX_PAT`. Le Marketplace n'a pas de jeton : il passe par le Trusted Publishing de l'éditeur `cyanoplan` (dépôt `orodrigue12/cyanoplan`, workflow `release.yml`, environnement `release`).
 
 ## Code de conduite
 

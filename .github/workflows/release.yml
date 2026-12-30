@@ -2,7 +2,7 @@ name: Publication
 
 # Runs when a version tag (v1.0.0…) is pushed: builds the binaries, creates
 # the GitHub release, then publishes to crates.io, npm, the VS Code
-# Marketplace and Open VSX. The publishing jobs use the « release »
+# Marketplace (Trusted Publishing, no token) and Open VSX. The publishing jobs use the « release »
 # environment: add the secrets there (and, if you want, a required reviewer
 # so that nothing is published without a click).
 on:
@@ -162,6 +162,7 @@ jobs:
     environment: release
     permissions:
       contents: write   # .vsix attached to the GitHub release
+      id-token: write   # Marketplace Trusted Publishing (OIDC)
     defaults:
       run:
         working-directory: editors/vscode
@@ -179,10 +180,10 @@ jobs:
           merge-multiple: true
       - run: npm ci
       - run: npm run package:platforms -- ../../bin-release ../../vsix
+      # Trusted Publishing: policy on the « cyanoplan » publisher for
+      # orodrigue12/cyanoplan, workflow release.yml, environment release.
       - name: VS Code Marketplace
-        run: npx vsce publish --packagePath ../../vsix/*.vsix
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx vsce publish --oidc --packagePath ../../vsix/*.vsix
       - name: Open VSX
         run: for f in ../../vsix/*.vsix; do npx --yes ovsx@1.5.0 publish "$f" -p "$OVSX_PAT"; done
         env:
